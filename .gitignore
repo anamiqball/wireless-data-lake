@@ -1,0 +1,11 @@
+# Raw data (download from ubox)
+CS 6964 data dump-selected/
+
+# Generated registry (recreate with python3 registry/scanner.py)
+registry/registry.json
+
+# Python
+__pycache__/
+*.pyc
+.DS_Store
+*.ipynb_checkpoints
