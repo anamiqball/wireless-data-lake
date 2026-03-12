@@ -271,6 +271,45 @@ def canonicalize_sigcap(run: dict) -> pd.DataFrame:
     })
 
 
+def canonicalize_sigcap_events(run: dict) -> Optional[pd.DataFrame]:
+    meta = run["file_metadata"]["metrics"]
+    df = pd.read_csv(DATA_ROOT / run["base_path"] / meta["filename"], low_memory=False)
+
+    df["timestamp"] = strip_tz(pd.to_datetime(df["timestamp"], errors="coerce"))
+
+    role_map = {"primary": "serving"}
+    df["cell_role"] = df["primary/other*"].map(role_map).fillna("neighbor")
+
+    # Events here are handovers, so capture that as changing carrier/PCI due to A3/A2/cell reselection.
+    # Only see the serving cell changes.
+    primary_df = df[df["cell_role"] == "serving"]
+    primary_df["pci_change"] = primary_df["pci"] != primary_df["pci"].shift()
+    primary_df["freq_change"] = primary_df["freq*"] != primary_df["freq*"].shift()
+
+
+    primary_df["handover_event"] = np.select(
+        [
+            (primary_df["pci_change"] & ~primary_df["freq_change"]),   # PCI changed only
+            (~primary_df["pci_change"] & primary_df["freq_change"]),   # carrier changed only
+            (primary_df["pci_change"] & primary_df["freq_change"])     # both changed
+        ],
+        [
+            "intra_frequency_handover",
+            "inter_frequency_handover",
+            "inter_frequency_inter_cell_handover"
+        ],
+        default="none"
+    )
+    primary_df = primary_df.drop(labels=["pci_change", "freq_change"], axis=1)
+
+    return pd.DataFrame({
+        "run_id":      run["run_id"],
+        "timestamp":   primary_df["timestamp"],
+        "event_type":  "handover",
+        "description": primary_df["handover_event"],
+    })
+
+
 # ---------------------------------------------------------------------------
 # GNetTrack Pro
 # ---------------------------------------------------------------------------
@@ -462,6 +501,7 @@ def canonicalize_run(run: dict):
         events_df  = canonicalize_nemo_events(run)
     elif tool == "sigcap":
         metrics_df = canonicalize_sigcap(run)
+        events_df = canonicalize_sigcap_events(run)
     elif tool == "gnettrack_pro":
         metrics_df = canonicalize_gnettrack_metrics(run)
         events_df  = canonicalize_gnettrack_events(run)
