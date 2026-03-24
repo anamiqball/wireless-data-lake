@@ -19,6 +19,10 @@ from typing import Optional
 
 import numpy as np
 import pandas as pd
+from geopy.geocoders import Nominatim
+from geopy.extra.rate_limiter import RateLimiter # important- geopy is not a service!!
+from tqdm import tqdm
+tqdm.pandas()
 
 # ---------------------------------------------------------------------------
 # Paths
@@ -186,6 +190,19 @@ def canonicalize_nemo_metrics(run: dict) -> pd.DataFrame:
          "secondary", "NR"),
     ]
 
+    # add geo-encoder metadata: `class`, `type`, and `display_name`, so we encode the location of measurement.
+    if "Latitude" in df.columns and "Longitude" in df.columns:
+        geolocator = Nominatim(user_agent="nemo_geo_encoder",)
+        geocode = RateLimiter(geolocator.reverse, min_delay_seconds=1, max_retries=10, error_wait_seconds=10,)
+        geo_encode_results = df.progress_apply(
+            lambda x: geocode(f"{x['Latitude']}, {x['Longitude']}", exactly_one=True).raw,
+            axis=1
+        )
+
+        df["geo_class"] = geo_encode_results["class"]
+        df["geo_type"] = geo_encode_results["type"]
+        df["geo_address"] = geo_encode_results["display_name"]
+
     for rsrp_c, rsrq_c, sinr_c, pci_c, band_c, arfcn_c, role, tech in cell_definitions:
         if rsrp_c not in df.columns:
             continue
@@ -200,6 +217,9 @@ def canonicalize_nemo_metrics(run: dict) -> pd.DataFrame:
             "timestamp":    s["timestamp"],
             "latitude":     s["Latitude"],
             "longitude":    s["Longitude"],
+            "geo_class":    s["geo_class"],
+            "geo_type":     s["geo_type"],
+            "geo_address":  s["geo_address"],
             "pci":          nemo_extract(col(s, pci_c), pci_c) if pci_c in df.columns else np.nan,
             "cell_role":    role,
             "network_tech": tech,
@@ -255,11 +275,27 @@ def canonicalize_sigcap(run: dict) -> pd.DataFrame:
     tech_map = {"lte": "LTE", "nr": "NR", "nr-signalstrapi": "NR"}
     df["network_tech"] = df["lte/nr"].str.lower().map(tech_map).fillna(df["lte/nr"].str.upper())
 
+    # add geo-encoder metadata: `class`, `type`, and `display_name`, so we encode the location of measurement.
+
+    geolocator = Nominatim(user_agent="sigcap_geo_encoder",)
+    geocode = RateLimiter(geolocator.reverse, min_delay_seconds=1, max_retries=10, error_wait_seconds=10,)
+    geo_encode_results = df.progress_apply(
+        lambda x: geocode(f"{float(x['latitude'])}, {float(x['longitude'])}", exactly_one=True).raw,
+        axis=1
+    )
+
+    df["geo_class"] = geo_encode_results["class"]
+    df["geo_type"] = geo_encode_results["type"]
+    df["geo_address"] = geo_encode_results["display_name"]
+
     return pd.DataFrame({
         "run_id":       run["run_id"],
         "timestamp":    df["timestamp"],
         "latitude":     df["latitude"],
         "longitude":    df["longitude"],
+        "geo_class":    df["geo_class"],
+        "geo_type":     df["geo_type"],
+        "geo_address":  df["geo_address"],
         "pci":          df["pci"],
         "cell_role":    df["cell_role"],
         "network_tech": df["network_tech"],
@@ -335,11 +371,28 @@ def canonicalize_gnettrack_metrics(run: dict) -> pd.DataFrame:
             continue
         df = _read_gnettrack(DATA_ROOT / run["base_path"] / meta["filename"])
         tech = col(df, "NetworkTech").str.lower().map(GNETTRACK_TECH_MAP)
+
+        # add geo-encoder metadata: `class`, `type`, and `display_name`, so we encode the location of measurement.
+        if "Latitude" in df.columns and "Longitude" in df.columns:
+            geolocator = Nominatim(user_agent="gnet_geo_encoder",)
+            geocode = RateLimiter(geolocator.reverse, min_delay_seconds=2, max_retries=10, error_wait_seconds=10,)
+            geo_encode_results = df.progress_apply(
+                lambda x: geocode(f"{float(x['Latitude'])}, {float(x['Longitude'])}", exactly_one=True).raw,
+                axis=1
+            )
+
+            df["geo_class"] = geo_encode_results["class"]
+            df["geo_type"] = geo_encode_results["type"]
+            df["geo_address"] = geo_encode_results["display_name"]
+
         frames.append(pd.DataFrame({
             "run_id":       run["run_id"],
             "timestamp":    df["timestamp"],
             "latitude":     col(df, "Latitude"),
             "longitude":    col(df, "Longitude"),
+            "geo_class":    col(df, "geo_class"),
+            "geo_type":     col(df, "geo_type"),
+            "geo_address":  col(df, "geo_address"),
             "pci":          np.nan,          # GNetTrack doesn't report PCI for serving cell
             "cell_role":    "serving",
             "network_tech": tech,
