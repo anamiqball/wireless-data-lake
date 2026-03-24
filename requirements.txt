@@ -1,3 +1,4 @@
 pandas>=2.0
 pyarrow>=14.0
 duckdb>=1.0
+geopy>=2.0
