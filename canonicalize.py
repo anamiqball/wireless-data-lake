@@ -199,9 +199,9 @@ def canonicalize_nemo_metrics(run: dict) -> pd.DataFrame:
             axis=1
         )
 
-        df["geo_class"] = geo_encode_results["class"]
-        df["geo_type"] = geo_encode_results["type"]
-        df["geo_address"] = geo_encode_results["display_name"]
+        df["geo_class"] = geo_encode_results.apply(lambda x: x["class"])
+        df["geo_type"] = geo_encode_results.apply(lambda x: x["type"])
+        df["geo_address"] = geo_encode_results.apply(lambda x: x["display_name"])
 
     for rsrp_c, rsrq_c, sinr_c, pci_c, band_c, arfcn_c, role, tech in cell_definitions:
         if rsrp_c not in df.columns:
@@ -284,9 +284,9 @@ def canonicalize_sigcap(run: dict) -> pd.DataFrame:
         axis=1
     )
 
-    df["geo_class"] = geo_encode_results["class"]
-    df["geo_type"] = geo_encode_results["type"]
-    df["geo_address"] = geo_encode_results["display_name"]
+    df["geo_class"] = geo_encode_results.apply(lambda x: x["class"])
+    df["geo_type"] = geo_encode_results.apply(lambda x: x["type"])
+    df["geo_address"] = geo_encode_results.apply(lambda x: x["display_name"])
 
     return pd.DataFrame({
         "run_id":       run["run_id"],
@@ -381,9 +381,9 @@ def canonicalize_gnettrack_metrics(run: dict) -> pd.DataFrame:
                 axis=1
             )
 
-            df["geo_class"] = geo_encode_results["class"]
-            df["geo_type"] = geo_encode_results["type"]
-            df["geo_address"] = geo_encode_results["display_name"]
+            df["geo_class"] = geo_encode_results.apply(lambda x: x["class"])
+            df["geo_type"] = geo_encode_results.apply(lambda x: x["type"])
+            df["geo_address"] = geo_encode_results.apply(lambda x: x["display_address"])
 
         frames.append(pd.DataFrame({
             "run_id":       run["run_id"],
