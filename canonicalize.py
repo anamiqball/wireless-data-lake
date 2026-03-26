@@ -36,7 +36,8 @@ CANONICAL_DIR = PROJECT_ROOT / "canonical"
 # Canonical schemas
 # ---------------------------------------------------------------------------
 METRICS_COLS = [
-    "run_id", "timestamp", "latitude", "longitude",
+    "run_id", "timestamp", "latitude", "longitude", "geo_class",
+    "geo_type", "geo_address",
     "pci", "cell_role", "network_tech", "band", "arfcn",
     "rsrp", "rsrq", "sinr",
 ]
@@ -373,7 +374,7 @@ def canonicalize_gnettrack_metrics(run: dict) -> pd.DataFrame:
         tech = col(df, "NetworkTech").str.lower().map(GNETTRACK_TECH_MAP)
 
         # add geo-encoder metadata: `class`, `type`, and `display_name`, so we encode the location of measurement.
-        if "Latitude" in df.columns and "Longitude" in df.columns:
+        if "latitude" in df.columns and "longitude" in df.columns:
             geolocator = Nominatim(user_agent="gnet_geo_encoder",)
             geocode = RateLimiter(geolocator.reverse, min_delay_seconds=2, max_retries=10, error_wait_seconds=10,)
             geo_encode_results = df.progress_apply(
