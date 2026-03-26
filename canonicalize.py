@@ -383,7 +383,7 @@ def canonicalize_gnettrack_metrics(run: dict) -> pd.DataFrame:
 
             df["geo_class"] = geo_encode_results.apply(lambda x: x["class"])
             df["geo_type"] = geo_encode_results.apply(lambda x: x["type"])
-            df["geo_address"] = geo_encode_results.apply(lambda x: x["display_address"])
+            df["geo_address"] = geo_encode_results.apply(lambda x: x["display_name"])
 
         frames.append(pd.DataFrame({
             "run_id":       run["run_id"],
