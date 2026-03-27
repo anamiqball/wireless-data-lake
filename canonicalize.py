@@ -139,8 +139,14 @@ def nemo_extract(series: pd.Series, col_name: str) -> pd.Series:
 
     # Packed format: escape special regex chars in col_name, then extract first value
     import re as _re
-    key = _re.escape(col_name)
-    pattern = _re.compile(key + r":([-\d.]+)")
+    match = _re.search(r"\((.*?)\)", col_name)
+    if match:
+        key = match.group(1)
+        key = f"({key})"
+        key = _re.escape(key)
+    else:
+        raise Exception("Column name not as expected!!")
+    pattern = _re.compile(rf"{key}\s*:\s*([-\d.]+)")
     extracted = series.astype(str).str.extract(pattern, expand=False)
     return pd.to_numeric(extracted, errors="coerce")
 
