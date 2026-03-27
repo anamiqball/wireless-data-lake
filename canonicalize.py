@@ -53,6 +53,21 @@ def col(df: pd.DataFrame, name: str) -> pd.Series:
     """Return df[name] if it exists, else a NaN Series with the same index."""
     return df[name] if name in df.columns else pd.Series(np.nan, index=df.index)
 
+geolocator = Nominatim(user_agent="geo_encoder",)
+geocode = RateLimiter(geolocator.reverse, min_delay_seconds=1, max_retries=10, error_wait_seconds=10,)
+def geoencode(x):
+    if "latitude" in x.index:
+        try:
+            return geocode(f"{float(x['latitude'])}, {float(x['longitude'])}", exactly_one=True).raw
+        except Exception:
+            return np.nan
+    elif "Latitude" in x.index:
+        try:
+            return geocode(f"{float(x['Latitude'])}, {float(x['Longitude'])}", exactly_one=True).raw
+        except Exception:
+            return np.nan
+    else:
+        return np.nan
 
 def parse_ts(series: pd.Series, seed_date: str) -> pd.Series:
     """
@@ -199,10 +214,8 @@ def canonicalize_nemo_metrics(run: dict) -> pd.DataFrame:
 
     # add geo-encoder metadata: `class`, `type`, and `display_name`, so we encode the location of measurement.
     if "Latitude" in df.columns and "Longitude" in df.columns:
-        geolocator = Nominatim(user_agent="nemo_geo_encoder",)
-        geocode = RateLimiter(geolocator.reverse, min_delay_seconds=1, max_retries=10, error_wait_seconds=10,)
         geo_encode_results = df.progress_apply(
-            lambda x: geocode(f"{x['Latitude']}, {x['Longitude']}", exactly_one=True).raw,
+            geoencode,
             axis=1
         )
 
@@ -271,6 +284,7 @@ def canonicalize_nemo_events(run: dict) -> Optional[pd.DataFrame]:
 # ---------------------------------------------------------------------------
 
 def canonicalize_sigcap(run: dict) -> pd.DataFrame:
+
     meta = run["file_metadata"]["metrics"]
     df = pd.read_csv(DATA_ROOT / run["base_path"] / meta["filename"], low_memory=False)
 
@@ -283,11 +297,8 @@ def canonicalize_sigcap(run: dict) -> pd.DataFrame:
     df["network_tech"] = df["lte/nr"].str.lower().map(tech_map).fillna(df["lte/nr"].str.upper())
 
     # add geo-encoder metadata: `class`, `type`, and `display_name`, so we encode the location of measurement.
-
-    geolocator = Nominatim(user_agent="sigcap_geo_encoder",)
-    geocode = RateLimiter(geolocator.reverse, min_delay_seconds=1, max_retries=10, error_wait_seconds=10,)
     geo_encode_results = df.progress_apply(
-        lambda x: geocode(f"{float(x['latitude'])}, {float(x['longitude'])}", exactly_one=True).raw,
+        geoencode,
         axis=1
     )
 
@@ -381,10 +392,8 @@ def canonicalize_gnettrack_metrics(run: dict) -> pd.DataFrame:
 
         # add geo-encoder metadata: `class`, `type`, and `display_name`, so we encode the location of measurement.
         if "latitude" in df.columns and "longitude" in df.columns:
-            geolocator = Nominatim(user_agent="gnet_geo_encoder",)
-            geocode = RateLimiter(geolocator.reverse, min_delay_seconds=2, max_retries=10, error_wait_seconds=10,)
             geo_encode_results = df.progress_apply(
-                lambda x: geocode(f"{float(x['Latitude'])}, {float(x['Longitude'])}", exactly_one=True).raw,
+                geoencode,
                 axis=1
             )
 
