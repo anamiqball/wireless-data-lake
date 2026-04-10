@@ -150,6 +150,7 @@
     {
       "run_id": "viavi_cbrs_oct22",
       "source_tool": "viavi_ca5000",
+      "viavi_mode": "cbrs",
       "operator": "cbrs",
       "platform": "field",
       "mobility": "mobile",
@@ -169,6 +170,7 @@
     {
       "run_id": "viavi_5gnr_sep26",
       "source_tool": "viavi_ca5000",
+      "viavi_mode": "5gnr",
       "operator": "unknown",
       "platform": "field",
       "mobility": "static",
