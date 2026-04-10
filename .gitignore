@@ -15,3 +15,6 @@ __pycache__/
 
 # Exploratory ipynbs
 *.ipynb
+
+# Local dev notes (not for repo)
+dev_notes.md
