@@ -3,9 +3,9 @@ import json
 
 import pandas as pd
 
-SEED_PATH    = Path(__file__).parent / "seed_new.json"
-PROJECT_ROOT  = Path(__file__).parent
-DATA_ROOT     = PROJECT_ROOT
+SEED_PATH    = Path(__file__).parent / "seed.json"
+PROJECT_ROOT  = Path(__file__).parent.parent
+DATA_ROOT     = PROJECT_ROOT / "CS 6964 data dump-selected"
 REGISTRY_PATH = PROJECT_ROOT / "registry" / "registry.json"
 CANONICAL_DIR = PROJECT_ROOT / "canonical"
 
@@ -43,7 +43,7 @@ networktech_synonyms = {
 def main():
 
     seed = {"runs": []}
-    base_dir = Path("../CS 6964 data dump-selected/")
+    base_dir = Path(DATA_ROOT)
     for subdir in base_dir.iterdir():
         if subdir.is_dir():
             file_directory = str(subdir).split("/")[-1]
