@@ -134,9 +134,18 @@ def nemo_extract(series: pd.Series, col_name: str) -> pd.Series:
 
     # Packed format: escape special regex chars in col_name, then extract first value
     import re as _re
-    key = _re.escape(col_name)
-    pattern = _re.compile(key + r":([-\d.]+)")
+    match = _re.search(r"\((.*?)\)", col_name)
+    # print(col_name)
+    # print(match)
+    if match:
+        key = match.group(1)
+        key = f"({key})"
+        key = _re.escape(key)
+    else:
+        raise Exception("Column name not as expected!!")
+    pattern = _re.compile(rf"{key}\s*:\s*([-\d.]+)")
     extracted = series.astype(str).str.extract(pattern, expand=False)
+    # print(extracted.value_counts())
     return pd.to_numeric(extracted, errors="coerce")
 
 def _nemo_load(run: dict) -> pd.DataFrame:
@@ -473,7 +482,7 @@ def canonicalize_viavi_5gnr(run: dict) -> pd.DataFrame:
             "longitude":    np.nan,
             "pci":          col(df, "PCI"),
             "cell_role":    "neighbor",
-            "network_tech": "NR",
+            "network_tech": "NR" if "NR" in run['network_tech'] else "LTE", # keep it simple
             "band":         "n77",
             "arfcn":        col(df, "Center Frequency (MHz)"),
             "rsrp":         col(df, "S-SS RSRP (dBm)"),
@@ -507,7 +516,7 @@ def canonicalize_run(run: dict):
         events_df  = canonicalize_gnettrack_events(run)
     elif tool == "quectel":
         metrics_df = canonicalize_quectel(run)
-    elif tool == "viavi_ca5000":
+    elif "viavi" in tool:
         if run["run_id"] == "viavi_cbrs_oct22":
             metrics_df = canonicalize_viavi_cbrs(run)
         else:
