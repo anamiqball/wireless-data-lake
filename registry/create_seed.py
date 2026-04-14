@@ -5,7 +5,7 @@ import pandas as pd
 
 SEED_PATH    = Path(__file__).parent / "seed.json"
 PROJECT_ROOT  = Path(__file__).parent.parent
-DATA_ROOT     = PROJECT_ROOT / "CS 6964 data dump-selected"
+DATA_ROOT     = PROJECT_ROOT / "CS 6964 data dump"
 REGISTRY_PATH = PROJECT_ROOT / "registry" / "registry.json"
 CANONICAL_DIR = PROJECT_ROOT / "canonical"
 

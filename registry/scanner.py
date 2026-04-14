@@ -22,9 +22,9 @@ from typing import Optional, Tuple
 # Paths
 # ---------------------------------------------------------------------------
 PROJECT_ROOT = Path(__file__).parent.parent
-DATA_ROOT    = PROJECT_ROOT
-SEED_PATH    = Path(__file__).parent / "seed_new.json"
-REGISTRY_PATH = Path(__file__).parent / "registry_new.json"
+DATA_ROOT     = PROJECT_ROOT / "CS 6964 data dump"
+SEED_PATH    = Path(__file__).parent / "seed.json"
+REGISTRY_PATH = Path(__file__).parent / "registry.json"
 
 # Candidate timestamp column names in priority order
 TIMESTAMP_COLS = ["timestamp", "Timestamp", "TimeStamp", "Time", "time"]
