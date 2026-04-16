@@ -254,7 +254,7 @@ def _nemo_attach_gps(df: pd.DataFrame, run: dict) -> pd.DataFrame:
         df_gps = pd.read_csv(DATA_ROOT / run["base_path"] / gps_meta["filename"], low_memory=False)
         df_gps["_gps_ts"] = parse_ts(df_gps["Time"], run["date"])
         df_gps = df_gps.dropna(subset=["_gps_ts", "Latitude", "Longitude"])
-        df_gps = df_gps.sort_values("_gps_ts")
+        df_gps = df_gps.sort_values("_gps_ts") 
 
         df = df.sort_values("timestamp")
         df = pd.merge_asof(
@@ -296,6 +296,12 @@ def canonicalize_nemo_metrics(run: dict) -> pd.DataFrame:
         if not mask.any():
             continue
         s = df[mask]
+        # handle bands by removing letters and only retaining the digits.
+        band_series = col(s, band_c)
+        if not band_series.empty:
+            band_series = band_series.str.extract(r'band\s*(\d+)', expand=False)
+            print(len(band_series))
+            print(len(s['timestamp']))
         rows.append(pd.DataFrame({
             "run_id":       run_id,
             "timestamp":    s["timestamp"],
@@ -304,7 +310,7 @@ def canonicalize_nemo_metrics(run: dict) -> pd.DataFrame:
             "pci":          nemo_extract(col(s, pci_c), pci_c) if pci_c in df.columns else np.nan,
             "cell_role":    role,
             "network_tech": tech,
-            "band":         col(s, band_c),
+            "band":         band_series,
             "arfcn":        nemo_extract(col(s, arfcn_c), arfcn_c) if arfcn_c and arfcn_c in df.columns else np.nan,
             "rsrp":         rsrp_numeric[mask],
             "rsrq":         nemo_extract(col(s, rsrq_c), rsrq_c) if rsrq_c in df.columns else np.nan,
@@ -436,6 +442,10 @@ def canonicalize_gnettrack_metrics(run: dict) -> pd.DataFrame:
             continue
         df = _read_gnettrack(DATA_ROOT / run["base_path"] / meta["filename"])
         tech = col(df, "NetworkTech").str.lower().map(GNETTRACK_TECH_MAP)
+        # handle bands by removing prefix "L" from LTE bands
+        band_series = col(df, "BAND")
+        if not band_series.empty:
+            band_series = band_series.str.replace("L", "")
         frames.append(pd.DataFrame({
             "run_id":       run["run_id"],
             "timestamp":    df["timestamp"],

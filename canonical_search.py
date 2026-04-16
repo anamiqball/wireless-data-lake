@@ -231,7 +231,7 @@ def canonicalize_new_dataset(run: dict):
     # DATA_DUMP_ROOT = str(Path(__file__) / "CS 6964 data dump-selected")
     # run['base_path'] = DATA_DUMP_ROOT + run[]
 
-    print(f'run base path: {run['base_path']}')
+    print(f'run base path: {run["base_path"]}')
 
     if tool == "nemo":
         metrics_df = canonicalize_nemo_metrics(run)
