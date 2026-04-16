@@ -1,5 +1,5 @@
 # Raw data (download from ubox)
-CS 6964 data dump-selected/
+CS 6964 data dump*/
 
 # Generated registry (recreate with python3 registry/scanner.py)
 registry/registry.json

@@ -22,7 +22,7 @@ from typing import Optional, Tuple
 # Paths
 # ---------------------------------------------------------------------------
 PROJECT_ROOT = Path(__file__).parent.parent
-DATA_ROOT    = PROJECT_ROOT
+DATA_ROOT     = PROJECT_ROOT / "CS 6964 data dump"
 SEED_PATH    = Path(__file__).parent / "seed.json"
 REGISTRY_PATH = Path(__file__).parent / "registry.json"
 

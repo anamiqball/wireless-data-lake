@@ -44,6 +44,98 @@ EVENTS_COLS = [
 # Shared helpers
 # ---------------------------------------------------------------------------
 
+# LTE downlink band table: (band, F_low_DL_MHz, F_high_DL_MHz, N_offs_DL)
+LTE_DL_BANDS = [
+    (1, 2110, 2170, 0),
+    (2, 1930, 1990, 600),
+    (3, 1805, 1880, 1200),
+    (4, 2110, 2155, 1950),
+    (5, 869, 894, 2400),
+    (6, 875, 885, 2650),
+    (7, 2620, 2690, 2750),
+    (8, 925, 960, 3450),
+    (9, 1844.9, 1879.9, 3800),
+    (10, 2110, 2170, 4150),
+    (11, 1475.9, 1495.9, 4750),
+    (12, 729, 746, 5010),
+    (13, 746, 756, 5180),
+    (14, 758, 768, 5280),
+    (17, 734, 746, 5730),
+    (18, 860, 875, 5850),
+    (19, 875, 890, 6000),
+    (20, 791, 821, 6150),
+    (21, 1495.9, 1510.9, 6450),
+    (22, 3510, 3590, 6600),
+    (23, 2180, 2200, 7500),
+    (24, 1525, 1559, 7700),
+    (25, 1930, 1995, 8040),
+    (26, 859, 894, 8690),
+    (27, 852, 869, 9040),
+    (28, 758, 803, 9210),
+    (29, 717, 728, 9660),
+    (30, 2350, 2360, 9770),
+    (31, 462.5, 467.5, 9870),
+    (32, 1452, 1496, 9920),
+    (33, 1900, 1920, 36000),
+    (34, 2010, 2025, 36200),
+    (35, 1850, 1910, 36350),
+    (36, 1930, 1990, 36950),
+    (37, 1910, 1930, 37550),
+    (38, 2570, 2620, 37750),
+    (39, 1880, 1920, 38250),
+    (40, 2300, 2400, 38650),
+    (41, 2496, 2690, 39650),
+    (42, 3400, 3600, 41590),
+    (43, 3600, 3800, 43590),
+    (44, 703, 803, 45590),
+    (45, 1447, 1467, 46590),
+    (46, 5150, 5925, 46790),
+    (47, 5855, 5925, 54540),
+    (48, 3550, 3700, 55240),
+    (49, 3550, 3700, 56740),
+    (50, 1432, 1517, 58240),
+    (51, 1427, 1432, 59090),
+    (52, 3300, 3400, 59140),
+    (53, 2483.5, 2495, 60140),
+    (65, 2110, 2200, 65536),
+    (66, 2110, 2200, 66436),
+    (67, 738, 758, 67336),
+    (68, 753, 783, 67536),
+    (69, 2570, 2620, 67836),
+    (70, 1995, 2020, 68336),
+    (71, 617, 652, 68586),
+    (72, 461, 466, 68936),
+    (73, 460, 470, 68986),
+    (74, 1475, 1518, 69036),
+    (75, 1432, 1517, 69466),
+    (76, 1427, 1432, 70316),
+    (85, 728, 746, 70366),
+    (87, 420, 430, 70546),
+    (88, 422, 432, 70646),
+]
+
+def dl_mhz_to_earfcn(freq_mhz, band=None):
+    """
+    Convert LTE downlink frequency (MHz) to EARFCN.
+
+    If band is None → returns all valid (band, EARFCN) matches.
+    If band is given → returns a single EARFCN.
+    """
+    matches = []
+
+    for b, f_low, f_high, n_offs in LTE_DL_BANDS:
+        if f_low <= freq_mhz <= f_high:
+            earfcn = int(round(n_offs + (freq_mhz - f_low) / 0.1))
+            matches.append((b, earfcn))
+
+    if band is not None:
+        for b, earfcn in matches:
+            if b == band:
+                return earfcn
+        return None
+
+    return matches
+
 def col(df: pd.DataFrame, name: str) -> pd.Series:
     """Return df[name] if it exists, else a NaN Series with the same index."""
     return df[name] if name in df.columns else pd.Series(np.nan, index=df.index)
@@ -134,9 +226,18 @@ def nemo_extract(series: pd.Series, col_name: str) -> pd.Series:
 
     # Packed format: escape special regex chars in col_name, then extract first value
     import re as _re
-    key = _re.escape(col_name)
-    pattern = _re.compile(key + r":([-\d.]+)")
+    match = _re.search(r"\((.*?)\)", col_name)
+    # print(col_name)
+    # print(match)
+    if match:
+        key = match.group(1)
+        key = f"({key})"
+        key = _re.escape(key)
+    else:
+        raise Exception("Column name not as expected!!")
+    pattern = _re.compile(rf"{key}\s*:\s*([-\d.]+)")
     extracted = series.astype(str).str.extract(pattern, expand=False)
+    # print(extracted.value_counts())
     return pd.to_numeric(extracted, errors="coerce")
 
 def _nemo_load(run: dict) -> pd.DataFrame:
@@ -153,7 +254,7 @@ def _nemo_attach_gps(df: pd.DataFrame, run: dict) -> pd.DataFrame:
         df_gps = pd.read_csv(DATA_ROOT / run["base_path"] / gps_meta["filename"], low_memory=False)
         df_gps["_gps_ts"] = parse_ts(df_gps["Time"], run["date"])
         df_gps = df_gps.dropna(subset=["_gps_ts", "Latitude", "Longitude"])
-        df_gps = df_gps.sort_values("_gps_ts")
+        df_gps = df_gps.sort_values("_gps_ts") 
 
         df = df.sort_values("timestamp")
         df = pd.merge_asof(
@@ -195,6 +296,12 @@ def canonicalize_nemo_metrics(run: dict) -> pd.DataFrame:
         if not mask.any():
             continue
         s = df[mask]
+        # handle bands by removing letters and only retaining the digits.
+        band_series = col(s, band_c)
+        if not band_series.empty:
+            band_series = band_series.str.extract(r'band\s*(\d+)', expand=False)
+            print(len(band_series))
+            print(len(s['timestamp']))
         rows.append(pd.DataFrame({
             "run_id":       run_id,
             "timestamp":    s["timestamp"],
@@ -203,7 +310,7 @@ def canonicalize_nemo_metrics(run: dict) -> pd.DataFrame:
             "pci":          nemo_extract(col(s, pci_c), pci_c) if pci_c in df.columns else np.nan,
             "cell_role":    role,
             "network_tech": tech,
-            "band":         col(s, band_c),
+            "band":         band_series,
             "arfcn":        nemo_extract(col(s, arfcn_c), arfcn_c) if arfcn_c and arfcn_c in df.columns else np.nan,
             "rsrp":         rsrp_numeric[mask],
             "rsrq":         nemo_extract(col(s, rsrq_c), rsrq_c) if rsrq_c in df.columns else np.nan,
@@ -335,6 +442,10 @@ def canonicalize_gnettrack_metrics(run: dict) -> pd.DataFrame:
             continue
         df = _read_gnettrack(DATA_ROOT / run["base_path"] / meta["filename"])
         tech = col(df, "NetworkTech").str.lower().map(GNETTRACK_TECH_MAP)
+        # handle bands by removing prefix "L" from LTE bands
+        band_series = col(df, "BAND")
+        if not band_series.empty:
+            band_series = band_series.str.replace("L", "")
         frames.append(pd.DataFrame({
             "run_id":       run["run_id"],
             "timestamp":    df["timestamp"],
@@ -442,6 +553,9 @@ def canonicalize_viavi_cbrs(run: dict) -> pd.DataFrame:
     else:
         lat_col, lon_col = None, None
 
+    df['Frequency'] = df['Frequency'].apply(lambda x: x/1e6) # MHz
+    df['Frequency'] = df['Frequency'].apply(dl_mhz_to_earfcn, band=48)
+
     return pd.DataFrame({
         "run_id":       run["run_id"],
         "timestamp":    df["timestamp"],
@@ -466,6 +580,7 @@ def canonicalize_viavi_5gnr(run: dict) -> pd.DataFrame:
         df = pd.read_csv(DATA_ROOT / run["base_path"] / meta["filename"], low_memory=False)
         df["timestamp"] = _viavi_ts(df)
         # Scanner Latitude/Longitude are "---" (no GPS lock) — leave as NaN
+        df["Center Frequency (MHz)"] = 624384 # convert to NR ARFCN
         frames.append(pd.DataFrame({
             "run_id":       run["run_id"],
             "timestamp":    df["timestamp"],
@@ -473,7 +588,7 @@ def canonicalize_viavi_5gnr(run: dict) -> pd.DataFrame:
             "longitude":    np.nan,
             "pci":          col(df, "PCI"),
             "cell_role":    "neighbor",
-            "network_tech": "NR",
+            "network_tech": "NR" if "NR" in run['network_tech'] else "LTE", # keep it simple
             "band":         "n77",
             "arfcn":        col(df, "Center Frequency (MHz)"),
             "rsrp":         col(df, "S-SS RSRP (dBm)"),
@@ -507,8 +622,8 @@ def canonicalize_run(run: dict):
         events_df  = canonicalize_gnettrack_events(run)
     elif tool == "quectel":
         metrics_df = canonicalize_quectel(run)
-    elif tool == "viavi_ca5000":
-        if run["run_id"] == "viavi_cbrs_oct22":
+    elif "viavi" in tool:
+        if run["run_id"] == "viavi_october":
             metrics_df = canonicalize_viavi_cbrs(run)
         else:
             metrics_df = canonicalize_viavi_5gnr(run)
