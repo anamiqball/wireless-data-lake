@@ -57,6 +57,7 @@ def summarize_run(run: dict) -> dict:
         "has_lte":            any(["lte" in [x.lower() for x in techs]]),
         "has_nr":             any(["nr" in [x.lower() for x in techs]]),
         "bands":              _jlist(m["band"].dropna().unique()),
+        "arfcns":              _jlist(m["arfcn"].dropna().unique()),
         "arfcn_count":        int(m["arfcn"].dropna().nunique()),
         "cell_roles":         _jlist(m["cell_role"].dropna().unique()),
         "row_count_metrics":  len(m),
