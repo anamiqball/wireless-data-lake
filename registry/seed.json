@@ -10,12 +10,12 @@
       "platform": "field",
       "mobility": "field",
       "network_tech": [
-        "LTE",
-        "NR"
+        "NR",
+        "LTE"
       ],
       "description": null,
       "scenario": null,
-      "date": "",
+      "date": "2025-11-04",
       "files": {
         "metrics": "verizon_dl_walk_nemo_data.csv",
         "gps_gpx": "28-Feb-2026-1929.gpx"
@@ -35,7 +35,7 @@
       ],
       "description": null,
       "scenario": null,
-      "date": "",
+      "date": "2025-11-04",
       "files": {
         "metrics": "sept26wasatch.csv",
         "gps_gpx": "26-Sep-2025-1123_Cell 4.gpx"
@@ -51,12 +51,12 @@
       "platform": "field",
       "mobility": "field",
       "network_tech": [
-        "LTE",
-        "NR"
+        "NR",
+        "LTE"
       ],
       "description": null,
       "scenario": null,
-      "date": "",
+      "date": "2025-11-04",
       "files": {
         "metrics": "verizon_dl_circulator_nemo.csv",
         "gps_gpx": "04-Feb-2026-1645-dl-circulator.gpx"
@@ -72,12 +72,12 @@
       "platform": "field",
       "mobility": "field",
       "network_tech": [
-        "LTE",
-        "NR"
+        "NR",
+        "LTE"
       ],
       "description": null,
       "scenario": null,
-      "date": "",
+      "date": "2025-11-04",
       "files": {
         "metrics": "310260_2025.12.02_14.15.19.txt",
         "gps": "310260_2025.12.02_14.15.19.txt"
@@ -97,7 +97,7 @@
       ],
       "description": null,
       "scenario": null,
-      "date": "",
+      "date": "2025-11-04",
       "files": {
         "metrics": "Save_oct22_cbrs_drivetestL.csv",
         "gps_gpx": "22-Oct-2025-1337-cbrslte-drive.gpx"
@@ -113,12 +113,12 @@
       "platform": "field",
       "mobility": "field",
       "network_tech": [
-        "LTE",
-        "NR"
+        "NR",
+        "LTE"
       ],
       "description": null,
       "scenario": null,
-      "date": "",
+      "date": "2025-11-04",
       "files": {
         "metrics": "310260_2025.12.04_09.15.18.txt",
         "gps": "310260_2025.12.04_09.15.18.txt"
@@ -138,7 +138,7 @@
       ],
       "description": null,
       "scenario": null,
-      "date": "",
+      "date": "2025-11-04",
       "files": {
         "metrics": "gps_nov4_verizon_around_web.csv",
         "gps": "gps_nov4_verizon_around_web.csv"
@@ -154,12 +154,12 @@
       "platform": "field",
       "mobility": "field",
       "network_tech": [
-        "LTE",
-        "NR"
+        "NR",
+        "LTE"
       ],
       "description": null,
       "scenario": null,
-      "date": "",
+      "date": "2025-11-04",
       "files": {
         "metrics": "verizon_dl_circulator_nemo_data.csv",
         "gps": "verizon_dl_circulator_gps_data.csv"
@@ -179,7 +179,7 @@
       ],
       "description": null,
       "scenario": null,
-      "date": "",
+      "date": "2025-11-04",
       "files": {
         "metrics": "spectrumSmallDatasetJan15Final.csv"
       }
@@ -199,7 +199,7 @@
       ],
       "description": null,
       "scenario": null,
-      "date": "",
+      "date": "2025-11-04",
       "files": {
         "metrics": "march25.csv"
       }
@@ -218,7 +218,7 @@
       ],
       "description": null,
       "scenario": null,
-      "date": "",
+      "date": "2025-11-04",
       "files": {
         "metrics": "sept26meb.csv",
         "gps_gpx": "26-Sep-2025-1103_Cell 1.gpx"
@@ -234,13 +234,13 @@
       "platform": "field",
       "mobility": "field",
       "network_tech": [
-        "nr-SignalStrAPI",
+        "lte",
         "nr",
-        "lte"
+        "nr-SignalStrAPI"
       ],
       "description": null,
       "scenario": null,
-      "date": "",
+      "date": "2025-11-04",
       "files": {
         "metrics": "cellular.csv",
         "gps": "cellular.csv"
@@ -256,13 +256,13 @@
       "platform": "field",
       "mobility": "field",
       "network_tech": [
-        "nr-SignalStrAPI",
+        "lte",
         "nr",
-        "lte"
+        "nr-SignalStrAPI"
       ],
       "description": null,
       "scenario": null,
-      "date": "",
+      "date": "2025-11-04",
       "files": {
         "metrics": "feb28_drive_cycle_cellular_output_sigcap_verizon.csv",
         "gps": "feb28_drive_cycle_cellular_output_sigcap_verizon.csv"
@@ -278,13 +278,13 @@
       "platform": "field",
       "mobility": "field",
       "network_tech": [
-        "nr-SignalStrAPI",
+        "lte",
         "nr",
-        "lte"
+        "nr-SignalStrAPI"
       ],
       "description": null,
       "scenario": null,
-      "date": "",
+      "date": "2025-11-04",
       "files": {
         "metrics": "feb27_drive_test_cellular_output_sigcap_verizon.csv",
         "gps": "feb27_drive_test_cellular_output_sigcap_verizon.csv"

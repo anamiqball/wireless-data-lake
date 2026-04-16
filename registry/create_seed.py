@@ -54,7 +54,7 @@ def main():
             has_events = False
             operator = ""
             network_tech = []
-            date = ""
+            date = "2025-11-04" # this does not matter for accuracy, merely for GPS-metrics sync.
             gps_file = None
             metrics_file = None
             for file in subdir.glob("*"):
