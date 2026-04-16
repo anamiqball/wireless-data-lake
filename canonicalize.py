@@ -517,7 +517,7 @@ def canonicalize_run(run: dict):
     elif tool == "quectel":
         metrics_df = canonicalize_quectel(run)
     elif "viavi" in tool:
-        if run["run_id"] == "viavi_cbrs_oct22":
+        if run["run_id"] == "viavi_october":
             metrics_df = canonicalize_viavi_cbrs(run)
         else:
             metrics_df = canonicalize_viavi_5gnr(run)
