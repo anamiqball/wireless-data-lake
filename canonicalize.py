@@ -583,8 +583,6 @@ def canonicalize_run(run: dict):
         metrics_df = canonicalize_quectel(run)
     elif "viavi" in tool:
         if run["run_id"] == "viavi_october":
-    elif "viavi" in tool:
-        if run == "viavi_october":
             metrics_df = canonicalize_viavi_cbrs(run)
         else:
             metrics_df = canonicalize_viavi_5gnr(run)
