@@ -8,6 +8,7 @@ from registry.scanner import scan_file
 from summarize import _jlist, _cov
 
 import argparse
+import json
 import math
 from pathlib import Path
 import warnings
@@ -19,7 +20,6 @@ from torch.utils.data import DataLoader
 import torch
 import duckdb
 import pandas as pd
-import nltk
 
 def create_new_seed_and_register(dataset_path: str):
 
@@ -326,9 +326,14 @@ def summarize_new_dataset(run: dict, m: pd.DataFrame, e: pd.DataFrame) -> dict:
 def fine_tune(df: pd.DataFrame):
 
     train_examples = []
-    
-    sentences = df.apply(analyze_summary_values, axis=1).to_list()
-    
+
+    # cell_roles, arfcns, bands are stored as JSON strings in the DB — parse them to lists
+    df = df.copy()
+    for col in ['cell_roles', 'arfcns', 'bands']:
+        df[col] = df[col].apply(lambda x: json.loads(x) if isinstance(x, str) else (x or []))
+
+    sentences = df.apply(analyze_summary_values_ft, axis=1).to_list()
+
     # Teaching RSRP similarity
     for j in range(len(df)):
         for i,row in df.iterrows():
@@ -362,7 +367,8 @@ def fine_tune(df: pd.DataFrame):
                 ['geo_centroid_lat', 'geo_centroid_lon', 'geo_lat_min', 'geo_lat_max', 'geo_lon_min', 'geo_lon_max',]
             ]
     
-            if abs(geo_center_lat-geo_center_lat_2) <= 0.01 and \
+            if None not in (geo_center_lat, geo_center_lon, geo_center_lat_2, geo_center_lon_2) and \
+                abs(geo_center_lat-geo_center_lat_2) <= 0.01 and \
                 abs(geo_center_lon * math.cos(geo_center_lat) - geo_center_lon_2 * math.cos(geo_center_lat_2)) <= 0.01:
                 # abs(geo_min_lat-geo_min_lat_2) <= 0.1 and \
                 # abs(geo_max_lat-geo_max_lat_2) <= 0.1 and \
@@ -405,7 +411,8 @@ def fine_tune(df: pd.DataFrame):
     arfcn_example_ct = 0
     for j in range(len(df)):
         for i,row in df.iterrows():
-            if len(set(row['arfcns']) & set(df.iloc[j]['arfcns'])) / max(len(set(row['arfcns'])), len(set(df.iloc[j]['arfcns']))) > 0.8:
+            arfcns_i, arfcns_j = set(row['arfcns']), set(df.iloc[j]['arfcns'])
+            if arfcns_i and arfcns_j and len(arfcns_i & arfcns_j) / max(len(arfcns_i), len(arfcns_j)) > 0.8:
     
                 arfcn_example_ct+= 2
                 train_examples.append(
@@ -426,7 +433,8 @@ def fine_tune(df: pd.DataFrame):
     band_example_ct = 0
     for j in range(len(df)):
         for i,row in df.iterrows():
-            if len(set(row['bands']) & set(df.iloc[j]['bands'])) / max(len(set(row['bands'])), len(set(df.iloc[j]['bands']))) > 0.8:
+            bands_i, bands_j = set(row['bands']), set(df.iloc[j]['bands'])
+            if bands_i and bands_j and len(bands_i & bands_j) / max(len(bands_i), len(bands_j)) > 0.8:
                 band_example_ct+= 2
                 train_examples.append(
                     InputExample(
@@ -442,51 +450,81 @@ def fine_tune(df: pd.DataFrame):
                     ),
                 )
 
+    # Negative pairs: runs that are clearly dissimilar
+    # Criterion 1: passive scanner (quectel, viavi) vs active measurement (nemo, sigcap, gnettrack)
+    passive_tools = {'quectel', 'viavi'}
+    active_tools  = {'nemo', 'sigcap', 'gnettrack_pro'}
+    for j in range(len(df)):
+        for i, row in df.iterrows():
+            if i == j: continue
+            tool_j = df.iloc[j]['source_tool']
+            tool_i = row['source_tool']
+            if (tool_j in passive_tools) != (tool_i in passive_tools):
+                train_examples.append(InputExample(texts=[sentences[j], sentences[i]], label=0.0))
+                train_examples.append(InputExample(texts=[sentences[i], sentences[j]], label=0.0))
+
+    # Criterion 2: very different signal environments (RSRP mean differs by >15 dBm)
+    for j in range(len(df)):
+        for i, row in df.iterrows():
+            if i == j: continue
+            rsrp_j = df.iloc[j]['rsrp_mean']
+            rsrp_i = row['rsrp_mean']
+            if pd.notna(rsrp_j) and pd.notna(rsrp_i) and abs(float(rsrp_j) - float(rsrp_i)) > 15:
+                train_examples.append(InputExample(texts=[sentences[j], sentences[i]], label=0.0))
+                train_examples.append(InputExample(texts=[sentences[i], sentences[j]], label=0.0))
+
+    # Criterion 3: one run has GPS, the other doesn't
+    for j in range(len(df)):
+        for i, row in df.iterrows():
+            if i == j: continue
+            gps_j = float(df.iloc[j]['gps_coverage_pct'] or 0) > 0.5
+            gps_i = float(row['gps_coverage_pct'] or 0) > 0.5
+            if gps_j != gps_i:
+                train_examples.append(InputExample(texts=[sentences[j], sentences[i]], label=0.0))
+                train_examples.append(InputExample(texts=[sentences[i], sentences[j]], label=0.0))
+
+    print(f"Generated {len(train_examples)} training examples (positives + negatives)")
     return train_examples
 
-nltk.download('punkt_tab')
-def analyze_summary_values_nft(row: pd.Series):
+def analyze_summary_values_nft(row: pd.Series) -> str:
+    """Convert a full run summary row into a natural language sentence for MPNet embedding."""
+    r = dict(row)
+    parts = []
+    if r.get('operator'):        parts.append(f"{r['operator']} network")
+    if r.get('source_tool'):     parts.append(f"collected with {r['source_tool']}")
+    if r.get('mobility'):        parts.append(f"mobility: {r['mobility']}")
+    if r.get('network_techs'):   parts.append(f"technologies {r['network_techs']}")
+    if r.get('bands'):           parts.append(f"bands {r['bands']}")
+    if r.get('cell_roles'):      parts.append(f"cell roles {r['cell_roles']}")
+    if r.get('geo_centroid_lat') is not None:
+        parts.append(f"location latitude {float(r['geo_centroid_lat']):.3f} longitude {float(r['geo_centroid_lon']):.3f}")
+    if r.get('rsrp_mean') is not None:
+        parts.append(f"signal strength mean {r['rsrp_mean']} dBm range {r['rsrp_p10']} to {r['rsrp_p90']} dBm")
+    if r.get('gps_coverage_pct') is not None:
+        parts.append(f"GPS coverage {float(r['gps_coverage_pct']):.0%}")
+    if r.get('event_types') and r['event_types'] != '[]':
+        parts.append(f"events {r['event_types']}")
+    if r.get('handover_count'):  parts.append(f"{r['handover_count']} handovers")
+    if r.get('duration_min'):    parts.append(f"duration {r['duration_min']} minutes")
+    return '. '.join(parts)
 
-    row_dict = dict(row)
-    tokens = ""
 
-    analyze_cols = row.index
-    # tokens = f"{row['source_tool']}  generated:"
-    for col, val in row_dict.items():
-        if col == 'index' or col == 'source_tool': continue
-        if col in analyze_cols:
-            if val:
-                tokens += f"{col}={val},"
-
-    tokens = nltk.word_tokenize(tokens)
-    # print(len(tokens)
-    truncated_tokens = tokens[:512]
-    truncated_sentence = ' '.join(truncated_tokens)
-    return truncated_sentence
-
-
-nltk.download('punkt_tab')
-def analyze_summary_values_ft(row: pd.Series):
-
-    columns = ['operator', 'network_techs', 'bands', 'arfcns', 'cell_roles', 'geo_centroid_lat','rsrp_mean', 'rsrp_p10', 'rsrp_p90','event_types',]
-    row = row[columns]
-
-    row_dict = dict(row)
-    tokens = ""
-
-    analyze_cols = row.index
-    # tokens = f"{row['source_tool']}  generated:"
-    for col, val in row_dict.items():
-        if col == 'index' or col == 'source_tool': continue
-        if col in analyze_cols:
-            if val:
-                tokens += f"{col}={val},"
-
-    tokens = nltk.word_tokenize(tokens)
-    # print(len(tokens)
-    truncated_tokens = tokens[:512]
-    truncated_sentence = ' '.join(truncated_tokens)
-    return truncated_sentence
+def analyze_summary_values_ft(row: pd.Series) -> str:
+    """Convert key summary fields into a natural language sentence for fine-tuned MPNet embedding.
+    Uses a focused subset of the most discriminative fields."""
+    r = dict(row)
+    parts = []
+    if r.get('operator'):        parts.append(f"{r['operator']} network")
+    if r.get('network_techs'):   parts.append(f"technologies {r['network_techs']}")
+    if r.get('bands'):           parts.append(f"bands {r['bands']}")
+    if r.get('cell_roles'):      parts.append(f"cell roles {r['cell_roles']}")
+    if r.get('geo_centroid_lat') is not None:
+        parts.append(f"location latitude {float(r['geo_centroid_lat']):.3f}")
+    if r.get('rsrp_mean') is not None:
+        parts.append(f"signal strength mean {r['rsrp_mean']} dBm range {r['rsrp_p10']} to {r['rsrp_p90']} dBm")
+    if r.get('event_types') and r['event_types'] != '[]':
+        parts.append(f"events {r['event_types']}")
+    return '. '.join(parts)
 
 
 # ===================================================================================
@@ -532,7 +570,7 @@ def fine_tuned_search(summaries_df: pd.DataFrame, query_summary: dict, k: int=1)
     # Add our new summary to summaries_df
     summaries_df = pd.concat([summaries_df, pd.DataFrame(query_summary, index=[0])], axis=0).reset_index()
 
-    sentences = summaries_df.apply(analyze_summary_values_nft, axis=1).to_list()
+    sentences = summaries_df.apply(analyze_summary_values_ft, axis=1).to_list()
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model = SentenceTransformer("./deepjoin_mpnet", device=device) # use fine-tuned model.
     embeddings = model.encode(sentences)
@@ -556,14 +594,31 @@ def fine_tuned_search(summaries_df: pd.DataFrame, query_summary: dict, k: int=1)
         print(f"Position {rank+1}: {run_id}/score={score}")
         rank += 1
 
+def train_and_save_model(summaries_df: pd.DataFrame, save_path: str = "./deepjoin_mpnet"):
+    """Fine-tune MPNet on positive pairs from the lake summaries and save the model."""
+    train_examples = fine_tune(summaries_df)
+    if not train_examples:
+        print("No training examples generated — skipping fine-tuning.")
+        return
+    print(f"Fine-tuning on {len(train_examples)} training examples...")
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    model = SentenceTransformer("sentence-transformers/all-mpnet-base-v2", device=device)
+    dataloader = DataLoader(train_examples, shuffle=True, batch_size=8)
+    loss_fn = losses.CosineSimilarityLoss(model)
+    model.fit(train_objectives=[(dataloader, loss_fn)], epochs=4, warmup_steps=10)
+    model.save(save_path)
+    print(f"Fine-tuned model saved to {save_path}")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--dataset", help="Path to the directory containing the input dataset file.")
     parser.add_argument("-k", help=f"Number of data tables to return (will return top-k results).", default=1, type=int)
-    parser.add_argument("-f", help="Use fine-tuned MPNet model for search.", action='store_true') # Only use fine-tuned model when requested.
+    parser.add_argument("-f", help="Use fine-tuned MPNet model for search.", action='store_true')
+    parser.add_argument("--train", help="Fine-tune MPNet on lake summaries and save model before searching.", action='store_true')
     args = parser.parse_args()
     run_dict = create_new_seed_and_register(dataset_path=args.dataset)
-    longform_metrics, events = canonicalize_new_dataset(run_dict) 
+    longform_metrics, events = canonicalize_new_dataset(run_dict)
     summary_dict = summarize_new_dataset(run_dict, longform_metrics, events)
 
     if isinstance(longform_metrics, pd.DataFrame):
@@ -590,10 +645,10 @@ if __name__ == "__main__":
                     ]
                 )
             summaries_df = summaries_df.reset_index()
+            if args.train:
+                train_and_save_model(summaries_df)
             if args.f:
-                # Use fine-tuned model
                 fine_tuned_search(summaries_df, summary_dict, args.k)
             else:
-                # Use vanilla MPNet
                 non_fine_tuned_search(summaries_df, summary_dict, args.k)
     

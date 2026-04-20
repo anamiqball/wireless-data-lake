@@ -9,6 +9,7 @@
   "has_lte": true,
   "has_nr": false,
   "bands": "[\"LTE FDD AWS-3 2100 band 66\"]",
+  "arfcns": "[]",
   "arfcn_count": 0,
   "cell_roles": "[\"serving\"]",
   "row_count_metrics": 3424,

@@ -9,6 +9,7 @@
   "has_lte": true,
   "has_nr": false,
   "bands": "[]",
+  "arfcns": "[\"5230.0\", \"66536.0\"]",
   "arfcn_count": 2,
   "cell_roles": "[\"serving\"]",
   "row_count_metrics": 917,
