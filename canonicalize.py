@@ -1,36 +1,19 @@
 #!/usr/bin/env python3
-"""
-canonicalize.py
-
-Reads registry.json and produces two canonical views per run:
-  - metrics_long.parquet : one row per (timestamp, cell) observation
-  - events.parquet       : one row per discrete event (handover, RRC message)
-
-Output: canonical/{run_id}/metrics_long.parquet (and events.parquet if applicable)
-
-Usage:
-    python3 canonicalize.py
-"""
 
 import json
 import re
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Optional
 
 import numpy as np
 import pandas as pd
 
-# ---------------------------------------------------------------------------
-# Paths
-# ---------------------------------------------------------------------------
 PROJECT_ROOT  = Path(__file__).parent
 DATA_ROOT     = PROJECT_ROOT
 REGISTRY_PATH = PROJECT_ROOT / "registry" / "registry.json"
 CANONICAL_DIR = PROJECT_ROOT / "canonical"
 
-# ---------------------------------------------------------------------------
-# Canonical schemas
-# ---------------------------------------------------------------------------
 METRICS_COLS = [
     "run_id", "timestamp", "latitude", "longitude",
     "pci", "cell_role", "network_tech", "band", "arfcn",
@@ -40,9 +23,8 @@ EVENTS_COLS = [
     "run_id", "timestamp", "event_type", "description",
 ]
 
-# ---------------------------------------------------------------------------
-# Shared helpers
-# ---------------------------------------------------------------------------
+NUMERIC_COLS = {"latitude", "longitude", "pci", "arfcn", "rsrp", "rsrq", "sinr"}
+
 
 # LTE downlink band table: (band, F_low_DL_MHz, F_high_DL_MHz, N_offs_DL)
 LTE_DL_BANDS = [
@@ -137,16 +119,10 @@ def dl_mhz_to_earfcn(freq_mhz, band=None):
     return matches
 
 def col(df: pd.DataFrame, name: str) -> pd.Series:
-    """Return df[name] if it exists, else a NaN Series with the same index."""
     return df[name] if name in df.columns else pd.Series(np.nan, index=df.index)
 
 
 def parse_ts(series: pd.Series, seed_date: str) -> pd.Series:
-    """
-    Parse a string Series to Timestamps.
-    Prepends seed_date for time-only strings (HH:MM:SS...).
-    Strips trailing timezone names (MDT, MST, etc.) that confuse pandas.
-    """
     s = series.dropna().astype(str)
     s = s.str.replace(r"\s+(MDT|MST|UTC|GMT|PDT|PST|CDT|CST|EDT|EST)$", "", regex=True)
     if s.str.match(r"^\d{2}:\d{2}:\d{2}").any():
@@ -154,77 +130,30 @@ def parse_ts(series: pd.Series, seed_date: str) -> pd.Series:
     parsed = pd.to_datetime(s, errors="coerce")
     if hasattr(parsed.dt, "tz") and parsed.dt.tz is not None:
         parsed = parsed.dt.tz_localize(None)
-    # Re-index to original series index (NaT for dropped NAs)
     return parsed.reindex(series.index)
 
 
 def strip_tz(series: pd.Series) -> pd.Series:
-    """Remove timezone info from a datetime Series."""
     if hasattr(series.dt, "tz") and series.dt.tz is not None:
         return series.dt.tz_localize(None)
     return series
 
 
-def gps_merge(df: pd.DataFrame, df_gps: pd.DataFrame,
-              lat_col: str, lon_col: str, ts_col: str) -> pd.DataFrame:
-    """
-    Merge GPS coordinates onto df by nearest timestamp (10s tolerance).
-    df must already have a parsed 'timestamp' column.
-    Returns df with '_lat' and '_lon' columns added.
-    """
-    gps = df_gps[[ts_col, lat_col, lon_col]].copy()
-    gps = gps.rename(columns={ts_col: "_gts", lat_col: "_lat", lon_col: "_lon"})
-    gps = gps.dropna(subset=["_gts", "_lat", "_lon"]).sort_values("_gts")
-
-    df_sorted = df.sort_values("timestamp").copy()
-    merged = pd.merge_asof(
-        df_sorted, gps,
-        left_on="timestamp", right_on="_gts",
-        tolerance=pd.Timedelta("10s"),
-        direction="nearest",
-    ).drop(columns=["_gts"])
-    return merged
-
-
-NUMERIC_COLS = {"latitude", "longitude", "pci", "arfcn", "rsrp", "rsrq", "sinr"}
-
-
 def enforce_schema(df: pd.DataFrame, cols: list) -> pd.DataFrame:
-    """
-    Add missing columns as NaN, coerce numeric columns to float
-    (handles Nemo multi-value strings like '975, 2050' and blank spaces),
-    normalize 'band' as string (can be int 48 or string 'n77'),
-    and return only the canonical columns in order.
-    """
     for c in cols:
         if c not in df.columns:
             df[c] = np.nan
         elif c in NUMERIC_COLS:
             df[c] = pd.to_numeric(df[c], errors="coerce")
         elif c == "band":
-            # Normalize as string; blank/whitespace-only → NaN
             df[c] = df[c].astype(str).str.strip().replace({"nan": pd.NA, "": pd.NA})
     return df[cols].copy()
 
 
-# ---------------------------------------------------------------------------
-# Nemo
-# ---------------------------------------------------------------------------
-
 def nemo_extract(series: pd.Series, col_name: str) -> pd.Series:
-    """
-    Nemo CSVs have two export formats:
-      - Clean:  column value is just a float, e.g. -75.0
-      - Packed: column value embeds the name, e.g. 'RSRP (LTE pcell):-75.0 RSRP (LTE detected):-80.1'
-
-    This function handles both by trying direct numeric conversion first,
-    then falling back to regex extraction using the column name as a key.
-    """
     numeric = pd.to_numeric(series, errors="coerce")
     if numeric.notna().sum() > 0:
         return numeric
-
-    # Packed format: escape special regex chars in col_name, then extract first value
     import re as _re
     match = _re.search(r"\((.*?)\)", col_name)
     # print(col_name)
@@ -240,6 +169,7 @@ def nemo_extract(series: pd.Series, col_name: str) -> pd.Series:
     # print(extracted.value_counts())
     return pd.to_numeric(extracted, errors="coerce")
 
+
 def _nemo_load(run: dict) -> pd.DataFrame:
     meta = run["file_metadata"]["metrics"]
     df = pd.read_csv(DATA_ROOT / run["base_path"] / meta["filename"], low_memory=False)
@@ -247,24 +177,58 @@ def _nemo_load(run: dict) -> pd.DataFrame:
     return df
 
 
+def _parse_gpx(filepath: Path, seed_date: str) -> pd.DataFrame:
+    tree = ET.parse(filepath)
+    root = tree.getroot()
+    ns = "http://www.topografix.com/GPX/1/1"
+    trkpts = root.findall(f".//{{{ns}}}trkpt") or root.findall(".//trkpt")
+    rows = []
+    for pt in trkpts:
+        lat = pt.get("lat")
+        lon = pt.get("lon")
+        time_el = pt.find(f"{{{ns}}}time")
+        if time_el is None:
+            time_el = pt.find("time")
+        t = time_el.text if time_el is not None else None
+        if lat and lon and t:
+            rows.append({"_gps_ts": t, "Latitude": float(lat), "Longitude": float(lon)})
+    gps = pd.DataFrame(rows)
+    if gps.empty:
+        return gps
+    gps["_gps_ts"] = (
+        pd.to_datetime(gps["_gps_ts"], errors="coerce", utc=True)
+        .dt.tz_convert("US/Mountain")
+        .dt.tz_localize(None)
+    )
+    return gps.dropna(subset=["_gps_ts"]).sort_values("_gps_ts")
+
+
 def _nemo_attach_gps(df: pd.DataFrame, run: dict) -> pd.DataFrame:
-    """Attach lat/lon from the GPS CSV file if present, else NaN columns."""
     gps_meta = run["file_metadata"].get("gps")
+    gpx_meta = run["file_metadata"].get("gps_gpx")
+
     if gps_meta:
         df_gps = pd.read_csv(DATA_ROOT / run["base_path"] / gps_meta["filename"], low_memory=False)
         df_gps["_gps_ts"] = parse_ts(df_gps["Time"], run["date"])
-        df_gps = df_gps.dropna(subset=["_gps_ts", "Latitude", "Longitude"])
-        df_gps = df_gps.sort_values("_gps_ts") 
-
-        df = df.sort_values("timestamp")
-        df = pd.merge_asof(
-            df, df_gps[["_gps_ts", "Latitude", "Longitude"]],
-            left_on="timestamp", right_on="_gps_ts",
-            tolerance=pd.Timedelta("10s"), direction="nearest"
-        ).drop(columns=["_gps_ts"])
+        df_gps = df_gps.dropna(subset=["_gps_ts", "Latitude", "Longitude"]).sort_values("_gps_ts")
+    elif gpx_meta:
+        df_gps = _parse_gpx(DATA_ROOT / run["base_path"] / gpx_meta["filename"], run["date"])
     else:
         df["Latitude"] = np.nan
         df["Longitude"] = np.nan
+        return df
+
+    if df_gps.empty:
+        df["Latitude"] = np.nan
+        df["Longitude"] = np.nan
+        return df
+
+    df = df.sort_values("timestamp")
+    df = pd.merge_asof(
+        df, df_gps[["_gps_ts", "Latitude", "Longitude"]],
+        left_on="timestamp", right_on="_gps_ts",
+        tolerance=pd.Timedelta("10s"), direction="nearest"
+    ).drop(columns=["_gps_ts"])
     return df
 
 
@@ -275,7 +239,6 @@ def canonicalize_nemo_metrics(run: dict) -> pd.DataFrame:
     rows = []
 
     cell_definitions = [
-        # (rsrp_col, rsrq_col, sinr_col, pci_col, band_col, arfcn_col, role, tech)
         ("RSRP (LTE pcell)", "RSRQ (LTE pcell)", "SINR (LTE pcell)",
          "Physical cell identity (LTE pcell)", "Band (LTE pcell)", "Channel number (LTE pcell)",
          "serving", "LTE"),
@@ -290,7 +253,6 @@ def canonicalize_nemo_metrics(run: dict) -> pd.DataFrame:
     for rsrp_c, rsrq_c, sinr_c, pci_c, band_c, arfcn_c, role, tech in cell_definitions:
         if rsrp_c not in df.columns:
             continue
-        # nemo_extract handles both clean float columns and packed "Key:Value" strings
         rsrp_numeric = nemo_extract(df[rsrp_c], rsrp_c)
         mask = rsrp_numeric.notna()
         if not mask.any():
@@ -321,7 +283,6 @@ def canonicalize_nemo_metrics(run: dict) -> pd.DataFrame:
 
 
 def canonicalize_nemo_events(run: dict) -> Optional[pd.DataFrame]:
-    """Parse Nemo RRC TXT: each message block has a Time line + message type name."""
     events_meta = run["file_metadata"].get("events")
     if not events_meta:
         return None
@@ -329,7 +290,6 @@ def canonicalize_nemo_events(run: dict) -> Optional[pd.DataFrame]:
     filepath = DATA_ROOT / run["base_path"] / events_meta["filename"]
     content = filepath.read_text(errors="replace")
 
-    # Pattern: "Time:\t18:06:44.190\n\nMessageTypeName\t..."
     block_re = re.compile(r"Time:\s+([\d:.]+)\s*\n+([A-Za-z][A-Za-z0-9_\-]+)", re.MULTILINE)
     records = [
         {"run_id": run["run_id"],
@@ -345,10 +305,6 @@ def canonicalize_nemo_events(run: dict) -> Optional[pd.DataFrame]:
     df["timestamp"] = pd.to_datetime(df["timestamp"], errors="coerce")
     return df
 
-
-# ---------------------------------------------------------------------------
-# SigCap
-# ---------------------------------------------------------------------------
 
 def canonicalize_sigcap(run: dict) -> pd.DataFrame:
     meta = run["file_metadata"]["metrics"]
@@ -387,18 +343,15 @@ def canonicalize_sigcap_events(run: dict) -> Optional[pd.DataFrame]:
     role_map = {"primary": "serving"}
     df["cell_role"] = df["primary/other*"].map(role_map).fillna("neighbor")
 
-    # Events here are handovers, so capture that as changing carrier/PCI due to A3/A2/cell reselection.
-    # Only see the serving cell changes.
-    primary_df = df[df["cell_role"] == "serving"]
+    primary_df = df[df["cell_role"] == "serving"].copy()
     primary_df["pci_change"] = primary_df["pci"] != primary_df["pci"].shift()
     primary_df["freq_change"] = primary_df["freq*"] != primary_df["freq*"].shift()
 
-
     primary_df["handover_event"] = np.select(
         [
-            (primary_df["pci_change"] & ~primary_df["freq_change"]),   # PCI changed only
-            (~primary_df["pci_change"] & primary_df["freq_change"]),   # carrier changed only
-            (primary_df["pci_change"] & primary_df["freq_change"])     # both changed
+            (primary_df["pci_change"] & ~primary_df["freq_change"]),
+            (~primary_df["pci_change"] & primary_df["freq_change"]),
+            (primary_df["pci_change"] & primary_df["freq_change"])
         ],
         [
             "intra_frequency_handover",
@@ -407,19 +360,18 @@ def canonicalize_sigcap_events(run: dict) -> Optional[pd.DataFrame]:
         ],
         default="none"
     )
-    primary_df = primary_df.drop(labels=["pci_change", "freq_change"], axis=1)
+
+    events = primary_df[primary_df["handover_event"] != "none"]
+    if events.empty:
+        return None
 
     return pd.DataFrame({
         "run_id":      run["run_id"],
-        "timestamp":   primary_df["timestamp"],
+        "timestamp":   events["timestamp"],
         "event_type":  "handover",
-        "description": primary_df["handover_event"],
+        "description": events["handover_event"],
     })
 
-
-# ---------------------------------------------------------------------------
-# GNetTrack Pro
-# ---------------------------------------------------------------------------
 
 GNETTRACK_TS_FMT = "%Y.%m.%d_%H.%M.%S"
 
@@ -451,7 +403,7 @@ def canonicalize_gnettrack_metrics(run: dict) -> pd.DataFrame:
             "timestamp":    df["timestamp"],
             "latitude":     col(df, "Latitude"),
             "longitude":    col(df, "Longitude"),
-            "pci":          np.nan,          # GNetTrack doesn't report PCI for serving cell
+            "pci":          np.nan,
             "cell_role":    "serving",
             "network_tech": tech,
             "band":         col(df, "BAND"),
@@ -471,7 +423,11 @@ def canonicalize_gnettrack_events(run: dict) -> Optional[pd.DataFrame]:
         df = _read_gnettrack(DATA_ROOT / run["base_path"] / meta["filename"])
         if "EVENT" not in df.columns:
             continue
-        events = df[df["EVENT"].notna() & (df["EVENT"].astype(str).str.strip() != "") & (df["EVENT"].astype(str).str.strip() != "LOG START")]
+        events = df[
+            df["EVENT"].notna()
+            & (df["EVENT"].astype(str).str.strip() != "")
+            & (df["EVENT"].astype(str).str.strip() != "LOG START")
+        ]
         if events.empty:
             continue
         detail = col(events, "EVENTDETAILS").astype(str).replace("nan", "")
@@ -484,10 +440,6 @@ def canonicalize_gnettrack_events(run: dict) -> Optional[pd.DataFrame]:
     return pd.concat(frames, ignore_index=True) if frames else None
 
 
-# ---------------------------------------------------------------------------
-# Quectel
-# ---------------------------------------------------------------------------
-
 def canonicalize_quectel(run: dict) -> pd.DataFrame:
     frames = []
     for role, meta in run["file_metadata"].items():
@@ -497,7 +449,7 @@ def canonicalize_quectel(run: dict) -> pd.DataFrame:
         network_tech = col(df, "Type").str.upper().map(tech_map).fillna(col(df, "Type").str.upper())
 
         rsrp = pd.to_numeric(col(df, "RSRP"), errors="coerce")
-        rsrp = rsrp.where(rsrp.between(-160, -20))  # filter physically impossible values
+        rsrp = rsrp.where(rsrp.between(-160, -20))
 
         frames.append(pd.DataFrame({
             "run_id":       run["run_id"],
@@ -505,7 +457,7 @@ def canonicalize_quectel(run: dict) -> pd.DataFrame:
             "latitude":     np.nan,
             "longitude":    np.nan,
             "pci":          col(df, "PCI"),
-            "cell_role":    "neighbor",   # passive static scanner
+            "cell_role":    "neighbor",
             "network_tech": network_tech,
             "band":         col(df, "Band"),
             "arfcn":        col(df, "Freq"),
@@ -516,12 +468,7 @@ def canonicalize_quectel(run: dict) -> pd.DataFrame:
     return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=METRICS_COLS)
 
 
-# ---------------------------------------------------------------------------
-# Viavi
-# ---------------------------------------------------------------------------
-
 def _viavi_ts(df: pd.DataFrame) -> pd.Series:
-    """Combine Viavi's quoted Date column + Time column into a Timestamp Series."""
     combined = (
         df["Date"].astype(str).str.strip('"').str.strip()
         + " "
@@ -537,7 +484,6 @@ def canonicalize_viavi_cbrs(run: dict) -> pd.DataFrame:
     df = pd.read_csv(DATA_ROOT / run["base_path"] / meta["filename"], low_memory=False)
     df["timestamp"] = _viavi_ts(df)
 
-    # Attach GPS from the companion GPS CSV (scanner has no GPS lock)
     gps_meta = run["file_metadata"].get("gps")
     if gps_meta:
         df_gps = pd.read_csv(DATA_ROOT / run["base_path"] / gps_meta["filename"], low_memory=False)
@@ -564,7 +510,7 @@ def canonicalize_viavi_cbrs(run: dict) -> pd.DataFrame:
         "pci":          col(df, "PCI"),
         "cell_role":    "neighbor",
         "network_tech": "LTE",
-        "band":         48,               # CBRS = Band 48
+        "band":         48,
         "arfcn":        col(df, "Frequency"),
         "rsrp":         col(df, "RSRP"),
         "rsrq":         col(df, "RSRQ"),
@@ -598,9 +544,22 @@ def canonicalize_viavi_5gnr(run: dict) -> pd.DataFrame:
     return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=METRICS_COLS)
 
 
-# ---------------------------------------------------------------------------
-# Dispatcher
-# ---------------------------------------------------------------------------
+def _validate(run: dict, metrics_df: Optional[pd.DataFrame], events_df: Optional[pd.DataFrame]):
+    run_id = run["run_id"]
+
+    if metrics_df is not None and not metrics_df.empty:
+        ts_null_pct = metrics_df["timestamp"].isna().mean()
+        if ts_null_pct > 0.5:
+            print(f"  WARN [{run_id}] {ts_null_pct:.0%} of timestamps are null")
+
+        if run.get("has_gps"):
+            gps_coverage = metrics_df[["latitude", "longitude"]].dropna().shape[0] / len(metrics_df)
+            if gps_coverage < 0.1:
+                print(f"  WARN [{run_id}] has_gps=true but GPS coverage is only {gps_coverage:.0%}")
+
+    if run.get("has_events") and (events_df is None or events_df.empty):
+        print(f"  WARN [{run_id}] has_events=true but no events were produced")
+
 
 def canonicalize_run(run: dict):
     run_id = run["run_id"]
@@ -616,7 +575,7 @@ def canonicalize_run(run: dict):
         events_df  = canonicalize_nemo_events(run)
     elif tool == "sigcap":
         metrics_df = canonicalize_sigcap(run)
-        events_df = canonicalize_sigcap_events(run)
+        events_df  = canonicalize_sigcap_events(run)
     elif tool == "gnettrack_pro":
         metrics_df = canonicalize_gnettrack_metrics(run)
         events_df  = canonicalize_gnettrack_events(run)
@@ -630,6 +589,8 @@ def canonicalize_run(run: dict):
     else:
         print(f"  [skip] unknown tool: {tool}")
         return
+
+    _validate(run, metrics_df, events_df)
 
     if metrics_df is not None and not metrics_df.empty:
         metrics_df = enforce_schema(metrics_df, METRICS_COLS)
@@ -645,10 +606,6 @@ def canonicalize_run(run: dict):
         events_df.to_parquet(path, index=False)
         print(f"  events       : {len(events_df):>9,} rows  →  {path.relative_to(PROJECT_ROOT)}")
 
-
-# ---------------------------------------------------------------------------
-# Main
-# ---------------------------------------------------------------------------
 
 def main():
     with open(REGISTRY_PATH) as f:
