@@ -1,191 +1,293 @@
 {
   "runs": [
     {
-      "run_id": "nemo_vz_nov4",
+      "run_id": "nemo_feb28",
       "source_tool": "nemo",
-      "operator": "verizon",
+      "base_path": "/Users/tars/UUtah/cs6964/wireless-data-lake/CS 6964 data dump/nemo_feb28",
+      "has_gps": true,
+      "has_events": true,
+      "operator": "Verizon",
       "platform": "field",
-      "mobility": "mobile",
-      "scenario": "drive_around_campus",
-      "description": "Verizon downlink drive test around the WEB building area on campus using Keysight Nemo. Captures serving cell and neighbor (detected) cell signal metrics. Fewer columns than later Nemo runs — no RNTI/TMSI session identifiers.",
+      "mobility": "field",
+      "network_tech": [
+        "NR",
+        "LTE"
+      ],
+      "description": null,
+      "scenario": null,
       "date": "2025-11-04",
-      "network_tech": ["LTE"],
+      "files": {
+        "metrics": "verizon_dl_walk_nemo_data.csv",
+        "gps_gpx": "28-Feb-2026-1929.gpx"
+      }
+    },
+    {
+      "run_id": "viavi_wasatch",
+      "source_tool": "viavi",
+      "base_path": "/Users/tars/UUtah/cs6964/wireless-data-lake/CS 6964 data dump/viavi_wasatch",
       "has_gps": true,
       "has_events": false,
-      "base_path": "CS 6964 data dump-selected/nemo_nov4/",
+      "operator": "unknown",
+      "platform": "field",
+      "mobility": "field",
+      "network_tech": [
+        "NR"
+      ],
+      "description": null,
+      "scenario": null,
+      "date": "2025-11-04",
       "files": {
-        "metrics": "nemo_nov4_verizon_around_web.csv",
-        "gps": "gps_nov4_verizon_around_web.csv"
+        "metrics": "sept26wasatch.csv",
+        "gps_gpx": "26-Sep-2025-1123_Cell 4.gpx"
       }
     },
     {
-      "run_id": "nemo_vz_jan30",
+      "run_id": "nemo_feb4",
       "source_tool": "nemo",
-      "operator": "verizon",
-      "platform": "field",
-      "mobility": "mobile",
-      "scenario": "drive_circulator",
-      "description": "Verizon downlink drive test on the campus circulator route using Keysight Nemo. Richer schema than nemo_vz_nov4: includes serving/neighbor/secondary cells, RRC signaling events, RNTI/TMSI session identifiers, and iperf throughput log.",
-      "date": "2026-01-30",
-      "network_tech": ["LTE", "NR"],
+      "base_path": "/Users/tars/UUtah/cs6964/wireless-data-lake/CS 6964 data dump/nemo_feb4",
       "has_gps": true,
       "has_events": true,
-      "base_path": "CS 6964 data dump-selected/nemo_jan30/",
-      "files": {
-        "metrics": "verizon_dl_circulator_nemo_data.csv",
-        "events": "verizon_dl_circulator_rrc_data.txt",
-        "gps": "verizon_dl_circulator_gps_data.csv",
-        "iperf": "verizon_dl_circulator_iperf_data.log"
-      }
-    },
-    {
-      "run_id": "nemo_vz_feb4",
-      "source_tool": "nemo",
-      "operator": "verizon",
+      "operator": "Verizon",
       "platform": "field",
-      "mobility": "mobile",
-      "scenario": "drive_circulator",
-      "description": "Verizon downlink drive test on the campus circulator route using Keysight Nemo. Same scenario as nemo_vz_jan30. GPS stored as GPX trace instead of CSV. Includes RRC signaling events.",
-      "date": "2026-02-04",
-      "network_tech": ["LTE", "NR"],
-      "has_gps": true,
-      "has_events": true,
-      "base_path": "CS 6964 data dump-selected/nemo_feb4/",
+      "mobility": "field",
+      "network_tech": [
+        "NR",
+        "LTE"
+      ],
+      "description": null,
+      "scenario": null,
+      "date": "2025-11-04",
       "files": {
         "metrics": "verizon_dl_circulator_nemo.csv",
-        "events": "verizon_dl_circulator_rrc.txt",
         "gps_gpx": "04-Feb-2026-1645-dl-circulator.gpx"
       }
     },
     {
-      "run_id": "nemo_vz_feb28",
-      "source_tool": "nemo",
-      "operator": "verizon",
-      "platform": "field",
-      "mobility": "mobile",
-      "scenario": "walk_campus",
-      "description": "Verizon downlink walk test on campus using Keysight Nemo. Scenario differs from circulator runs: pedestrian mobility. Includes serving/neighbor/secondary cells, RRC signaling events, RNTI/TMSI session identifiers, and iperf throughput log.",
-      "date": "2026-02-28",
-      "network_tech": ["LTE", "NR"],
-      "has_gps": true,
-      "has_events": true,
-      "base_path": "CS 6964 data dump-selected/nemo_feb28/",
-      "files": {
-        "metrics": "verizon_dl_walk_nemo_data.csv",
-        "events": "verizon_dl_walk_rrc_data.txt",
-        "gps_gpx": "28-Feb-2026-1929.gpx",
-        "iperf": "iperf_dlfeb28_3.log"
-      }
-    },
-    {
-      "run_id": "sigcap_vz_feb27",
-      "source_tool": "sigcap",
-      "operator": "verizon",
-      "platform": "field",
-      "mobility": "mobile",
-      "scenario": "drive_campus",
-      "description": "Verizon SIM drive test across campus using the SigCap Android app. Captures serving, neighbor, and secondary cell measurements per GPS-timestamped sample: PCI, band, RSRP, RSRQ, NR status, CA info.",
-      "date": "2026-02-27",
-      "network_tech": ["LTE", "NR"],
-      "has_gps": true,
-      "has_events": false,
-      "base_path": "CS 6964 data dump-selected/sigcap_data/",
-      "files": {
-        "metrics": "feb27_drive_test_cellular_output_sigcap_verizon.csv"
-      }
-    },
-    {
-      "run_id": "sigcap_vz_feb28",
-      "source_tool": "sigcap",
-      "operator": "verizon",
-      "platform": "field",
-      "mobility": "mobile",
-      "scenario": "cycle_campus",
-      "description": "Verizon SIM cycling test across campus using the SigCap Android app. Same tool and schema as sigcap_vz_feb27 but cycling mobility. Captures serving, neighbor, and secondary cell measurements: PCI, band, RSRP, RSRQ, NR status, CA info.",
-      "date": "2026-02-28",
-      "network_tech": ["LTE", "NR"],
-      "has_gps": true,
-      "has_events": false,
-      "base_path": "CS 6964 data dump-selected/sigcap_data/",
-      "files": {
-        "metrics": "feb28_drive_cycle_cellular_output_sigcap_verizon.csv"
-      }
-    },
-    {
-      "run_id": "gnettrack_tm_dec25",
+      "run_id": "gnettrackpro_tmobile_dec2",
       "source_tool": "gnettrack_pro",
-      "operator": "tmobile",
-      "platform": "field",
-      "mobility": "mobile",
-      "scenario": "walk_campus",
-      "description": "T-Mobile SIM walk tests on two separate days (Dec 2 and Dec 4, 2025) using GNetTrack Pro Android app. Tab-separated format. Captures serving cell, 5G NSA secondary cell, neighbor cells with RSRP, RSRQ, SNR, ARFCN, handover events (EVENT column), and GPS.",
-      "date": "2025-12-02",
-      "network_tech": ["LTE", "NR"],
+      "base_path": "/Users/tars/UUtah/cs6964/wireless-data-lake/CS 6964 data dump/gnettrackpro_tmobile_dec2",
       "has_gps": true,
       "has_events": true,
-      "base_path": "CS 6964 data dump-selected/gnettrackpro_tmobile_dec2/",
+      "operator": "T-Mobile",
+      "platform": "field",
+      "mobility": "field",
+      "network_tech": [
+        "NR",
+        "LTE"
+      ],
+      "description": null,
+      "scenario": null,
+      "date": "2025-11-04",
       "files": {
-        "metrics_dec2": "310260_2025.12.02_14.15.19.txt",
-        "metrics_dec4": "310260_2025.12.04_09.15.18.txt"
+        "metrics": "310260_2025.12.02_14.15.19.txt",
+        "gps": "310260_2025.12.02_14.15.19.txt"
       }
     },
     {
-      "run_id": "quectel_campus",
-      "source_tool": "quectel",
-      "operator": "multi",
-      "platform": "field",
-      "mobility": "static",
-      "scenario": "static_campus_scan",
-      "description": "Static Quectel modem scans at multiple University of Utah campus locations (bookstore, law building, humanities building). Each 30-second scan records all visible LTE cell towers: cell ID, RSRP, RSRQ, MCC/MNC, frequency, band, TAC. Two collection sessions with different dates (file naming is misleading — check actual timestamps).",
-      "date": "2025-02-17",
-      "network_tech": ["LTE"],
-      "has_gps": false,
-      "has_events": false,
-      "base_path": "CS 6964 data dump-selected/Quectel/",
-      "files": {
-        "metrics_session1": "march25.csv",
-        "metrics_session2": "spectrumSmallDatasetJan15Final.csv"
-      }
-    },
-    {
-      "run_id": "viavi_cbrs_oct22",
-      "source_tool": "viavi_ca5000",
-      "viavi_mode": "cbrs",
-      "operator": "cbrs",
-      "platform": "field",
-      "mobility": "mobile",
-      "scenario": "drive_campus_spectrum",
-      "description": "CBRS LTE spectrum drive test around University of Utah campus using Viavi CA5000 spectrum analyzer (~20 min). Scans 6 channels (3560, 3580, 3600.4, 3620.2, 3640, 2000 MHz) and reports per-channel PCI, RSRP, RSRQ, SINR, Channel Power, S-SS/P-SS RSRP for CBRS GAA LTE cells. GPS logged separately on Android device.",
-      "date": "2025-10-22",
-      "network_tech": ["LTE"],
+      "run_id": "viavi_october",
+      "source_tool": "viavi",
+      "base_path": "/Users/tars/UUtah/cs6964/wireless-data-lake/CS 6964 data dump/viavi_october",
       "has_gps": true,
       "has_events": false,
-      "base_path": "CS 6964 data dump-selected/viavi_october/",
+      "operator": "unknown",
+      "platform": "field",
+      "mobility": "field",
+      "network_tech": [
+        "LTE"
+      ],
+      "description": null,
+      "scenario": null,
+      "date": "2025-11-04",
       "files": {
         "metrics": "Save_oct22_cbrs_drivetestL.csv",
-        "gps": "GPS_oct22_cbrs_drivetest.csv",
         "gps_gpx": "22-Oct-2025-1337-cbrslte-drive.gpx"
       }
     },
     {
-      "run_id": "viavi_5gnr_sep26",
-      "source_tool": "viavi_ca5000",
-      "viavi_mode": "5gnr",
-      "operator": "unknown",
+      "run_id": "gnettrackpro_tmobile_dec4",
+      "source_tool": "gnettrack_pro",
+      "base_path": "/Users/tars/UUtah/cs6964/wireless-data-lake/CS 6964 data dump/gnettrackpro_tmobile_dec4",
+      "has_gps": true,
+      "has_events": true,
+      "operator": "T-Mobile",
       "platform": "field",
-      "mobility": "static",
-      "scenario": "static_5gnr_scan",
-      "description": "5G NR Band n77 (3365.76 MHz) static scans at two University of Utah campus locations (MEB and Wasatch buildings) using Viavi CA5000. Reports per-SSB PCI, S-SS RSRP, P-SS RSRP, PBCH EVM, Channel Power. GPS unavailable from scanner — GPX traces logged separately on Android.",
-      "date": "2025-09-26",
-      "network_tech": ["NR"],
+      "mobility": "field",
+      "network_tech": [
+        "NR",
+        "LTE"
+      ],
+      "description": null,
+      "scenario": null,
+      "date": "2025-11-04",
+      "files": {
+        "metrics": "310260_2025.12.04_09.15.18.txt",
+        "gps": "310260_2025.12.04_09.15.18.txt"
+      }
+    },
+    {
+      "run_id": "nemo_nov4",
+      "source_tool": "nemo",
+      "base_path": "/Users/tars/UUtah/cs6964/wireless-data-lake/CS 6964 data dump/nemo_nov4",
+      "has_gps": true,
+      "has_events": true,
+      "operator": "Unknown",
+      "platform": "field",
+      "mobility": "field",
+      "network_tech": [
+        "LTE"
+      ],
+      "description": null,
+      "scenario": null,
+      "date": "2025-11-04",
+      "files": {
+        "metrics": "gps_nov4_verizon_around_web.csv",
+        "gps": "gps_nov4_verizon_around_web.csv"
+      }
+    },
+    {
+      "run_id": "nemo_jan30",
+      "source_tool": "nemo",
+      "base_path": "/Users/tars/UUtah/cs6964/wireless-data-lake/CS 6964 data dump/nemo_jan30",
+      "has_gps": true,
+      "has_events": true,
+      "operator": "Unknown",
+      "platform": "field",
+      "mobility": "field",
+      "network_tech": [
+        "NR",
+        "LTE"
+      ],
+      "description": null,
+      "scenario": null,
+      "date": "2025-11-04",
+      "files": {
+        "metrics": "verizon_dl_circulator_nemo_data.csv",
+        "gps": "verizon_dl_circulator_gps_data.csv"
+      }
+    },
+    {
+      "run_id": "Quectel",
+      "source_tool": "quectel",
+      "base_path": "/Users/tars/UUtah/cs6964/wireless-data-lake/CS 6964 data dump/Quectel",
       "has_gps": false,
       "has_events": false,
-      "base_path": "CS 6964 data dump-selected/viavi_september/",
+      "operator": "multi",
+      "platform": "field",
+      "mobility": "field",
+      "network_tech": [
+        "LTE"
+      ],
+      "description": null,
+      "scenario": null,
+      "date": "2025-11-04",
       "files": {
-        "metrics_meb": "sept26meb.csv",
-        "metrics_wasatch": "sept26wasatch.csv",
-        "gps_gpx_cell1": "26-Sep-2025-1103_Cell 1.gpx",
-        "gps_gpx_cell4": "26-Sep-2025-1123_Cell 4.gpx"
+        "metrics": "spectrumSmallDatasetJan15Final.csv"
+      }
+    },
+    {
+      "run_id": "quectel_march25",
+      "source_tool": "quectel",
+      "base_path": "/Users/tars/UUtah/cs6964/wireless-data-lake/CS 6964 data dump/quectel_march25",
+      "has_gps": false,
+      "has_events": false,
+      "operator": "multi",
+      "platform": "field",
+      "mobility": "field",
+      "network_tech": [
+        "LTE",
+        "NR5G"
+      ],
+      "description": null,
+      "scenario": null,
+      "date": "2025-11-04",
+      "files": {
+        "metrics": "march25.csv"
+      }
+    },
+    {
+      "run_id": "viavi_meb",
+      "source_tool": "viavi",
+      "base_path": "/Users/tars/UUtah/cs6964/wireless-data-lake/CS 6964 data dump/viavi_meb",
+      "has_gps": true,
+      "has_events": false,
+      "operator": "unknown",
+      "platform": "field",
+      "mobility": "field",
+      "network_tech": [
+        "NR"
+      ],
+      "description": null,
+      "scenario": null,
+      "date": "2025-11-04",
+      "files": {
+        "metrics": "sept26meb.csv",
+        "gps_gpx": "26-Sep-2025-1103_Cell 1.gpx"
+      }
+    },
+    {
+      "run_id": "query",
+      "source_tool": "sigcap",
+      "base_path": "/Users/tars/UUtah/cs6964/wireless-data-lake/CS 6964 data dump/query",
+      "has_gps": true,
+      "has_events": true,
+      "operator": "Verizon",
+      "platform": "field",
+      "mobility": "field",
+      "network_tech": [
+        "lte",
+        "nr",
+        "nr-SignalStrAPI"
+      ],
+      "description": null,
+      "scenario": null,
+      "date": "2025-11-04",
+      "files": {
+        "metrics": "cellular.csv",
+        "gps": "cellular.csv"
+      }
+    },
+    {
+      "run_id": "sigcap_feb28",
+      "source_tool": "sigcap",
+      "base_path": "/Users/tars/UUtah/cs6964/wireless-data-lake/CS 6964 data dump/sigcap_feb28",
+      "has_gps": true,
+      "has_events": true,
+      "operator": "Verizon",
+      "platform": "field",
+      "mobility": "field",
+      "network_tech": [
+        "lte",
+        "nr",
+        "nr-SignalStrAPI"
+      ],
+      "description": null,
+      "scenario": null,
+      "date": "2025-11-04",
+      "files": {
+        "metrics": "feb28_drive_cycle_cellular_output_sigcap_verizon.csv",
+        "gps": "feb28_drive_cycle_cellular_output_sigcap_verizon.csv"
+      }
+    },
+    {
+      "run_id": "sigcap_feb27",
+      "source_tool": "sigcap",
+      "base_path": "/Users/tars/UUtah/cs6964/wireless-data-lake/CS 6964 data dump/sigcap_feb27",
+      "has_gps": true,
+      "has_events": true,
+      "operator": "Verizon",
+      "platform": "field",
+      "mobility": "field",
+      "network_tech": [
+        "lte",
+        "nr",
+        "nr-SignalStrAPI"
+      ],
+      "description": null,
+      "scenario": null,
+      "date": "2025-11-04",
+      "files": {
+        "metrics": "feb27_drive_test_cellular_output_sigcap_verizon.csv",
+        "gps": "feb27_drive_test_cellular_output_sigcap_verizon.csv"
       }
     }
   ]
