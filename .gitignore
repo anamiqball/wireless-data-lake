@@ -18,3 +18,10 @@ __pycache__/
 
 # Local dev notes (not for repo)
 dev_notes.md
+project_state.md
+
+# Fine-tuned model (too large for git, recreate with --train flag)
+deepjoin_mpnet/
+
+# DuckDB (recreate with load_db.py)
+lake.db
