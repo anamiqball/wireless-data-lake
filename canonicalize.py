@@ -260,7 +260,7 @@ def canonicalize_nemo_metrics(run: dict) -> pd.DataFrame:
         s = df[mask]
         # handle bands by removing letters and only retaining the digits.
         band_series = col(s, band_c)
-        if not band_series.empty:
+        if not band_series.dropna().empty:
             band_series = band_series.str.extract(r'band\s*(\d+)', expand=False)
             print(len(band_series))
             print(len(s['timestamp']))

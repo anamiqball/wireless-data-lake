@@ -49,7 +49,7 @@ def create_new_seed_and_register(dataset_path: str):
 
         if "gnet" in file_name:
             # needs a special delimiter.
-            file_df = pd.read_csv(str(file), delimiter="\t")
+            file_df = pd.read_csv(str(file), sep="\t", low_memory=False)
             print(file_df.columns)
         elif ".csv" in file_name:
             file_df = pd.read_csv(str(file))
@@ -243,7 +243,7 @@ def canonicalize_new_dataset(run: dict):
     elif tool == "quectel":
         metrics_df = canonicalize_quectel(run)
     elif "viavi" in tool:
-        if run["run_id"] == "viavi_cbrs_oct22":
+        if "LTE" in run["network_tech"]:
             metrics_df = canonicalize_viavi_cbrs(run)
         else:
             metrics_df = canonicalize_viavi_5gnr(run)
@@ -412,7 +412,9 @@ def fine_tune(df: pd.DataFrame):
     for j in range(len(df)):
         for i,row in df.iterrows():
             arfcns_i, arfcns_j = set(row['arfcns']), set(df.iloc[j]['arfcns'])
-            if arfcns_i and arfcns_j and len(arfcns_i & arfcns_j) / max(len(arfcns_i), len(arfcns_j)) > 0.8:
+            if len(arfcns_i) == 0 or len(arfcns_j) == 0:
+                continue
+            if arfcns_i and arfcns_j and len(arfcns_i & arfcns_j) / min(len(arfcns_i), len(arfcns_j)) > 0.5:
     
                 arfcn_example_ct+= 2
                 train_examples.append(
@@ -434,7 +436,9 @@ def fine_tune(df: pd.DataFrame):
     for j in range(len(df)):
         for i,row in df.iterrows():
             bands_i, bands_j = set(row['bands']), set(df.iloc[j]['bands'])
-            if bands_i and bands_j and len(bands_i & bands_j) / max(len(bands_i), len(bands_j)) > 0.8:
+            if len(bands_i) == 0 or len(bands_j) == 0:
+                continue
+            if bands_i and bands_j and len(bands_i & bands_j) / min(len(bands_i), len(bands_j)) > 0.5:
                 band_example_ct+= 2
                 train_examples.append(
                     InputExample(
@@ -452,16 +456,16 @@ def fine_tune(df: pd.DataFrame):
 
     # Negative pairs: runs that are clearly dissimilar
     # Criterion 1: passive scanner (quectel, viavi) vs active measurement (nemo, sigcap, gnettrack)
-    passive_tools = {'quectel', 'viavi'}
-    active_tools  = {'nemo', 'sigcap', 'gnettrack_pro'}
-    for j in range(len(df)):
-        for i, row in df.iterrows():
-            if i == j: continue
-            tool_j = df.iloc[j]['source_tool']
-            tool_i = row['source_tool']
-            if (tool_j in passive_tools) != (tool_i in passive_tools):
-                train_examples.append(InputExample(texts=[sentences[j], sentences[i]], label=0.0))
-                train_examples.append(InputExample(texts=[sentences[i], sentences[j]], label=0.0))
+    # passive_tools = {'quectel', 'viavi'}
+    # active_tools  = {'nemo', 'sigcap', 'gnettrack_pro'}
+    # for j in range(len(df)):
+    #     for i, row in df.iterrows():
+    #         if i == j: continue
+    #         tool_j = df.iloc[j]['source_tool']
+    #         tool_i = row['source_tool']
+    #         if (tool_j in passive_tools) != (tool_i in passive_tools):
+    #             train_examples.append(InputExample(texts=[sentences[j], sentences[i]], label=0.0))
+    #             train_examples.append(InputExample(texts=[sentences[i], sentences[j]], label=0.0))
 
     # Criterion 2: very different signal environments (RSRP mean differs by >15 dBm)
     for j in range(len(df)):
@@ -469,7 +473,7 @@ def fine_tune(df: pd.DataFrame):
             if i == j: continue
             rsrp_j = df.iloc[j]['rsrp_mean']
             rsrp_i = row['rsrp_mean']
-            if pd.notna(rsrp_j) and pd.notna(rsrp_i) and abs(float(rsrp_j) - float(rsrp_i)) > 15:
+            if pd.notna(rsrp_j) and pd.notna(rsrp_i) and abs(float(rsrp_j) - float(rsrp_i)) > 10:
                 train_examples.append(InputExample(texts=[sentences[j], sentences[i]], label=0.0))
                 train_examples.append(InputExample(texts=[sentences[i], sentences[j]], label=0.0))
 
