@@ -1,30 +1,29 @@
 {
   "runs": [
     {
-      "run_id": "nemo_feb28",
-      "source_tool": "nemo",
-      "base_path": "/Users/tars/UUtah/cs6964/wireless-data-lake/CS 6964 data dump/nemo_feb28",
+      "run_id": "viavi_meb",
+      "source_tool": "viavi",
+      "base_path": "/users/anirudhk/wireless-data-lake/CS 6964 data dump/viavi_meb",
       "has_gps": true,
-      "has_events": true,
-      "operator": "Verizon",
+      "has_events": false,
+      "operator": "unknown",
       "platform": "field",
       "mobility": "field",
       "network_tech": [
-        "NR",
-        "LTE"
+        "NR"
       ],
       "description": null,
       "scenario": null,
       "date": "2025-11-04",
       "files": {
-        "metrics": "verizon_dl_walk_nemo_data.csv",
-        "gps_gpx": "28-Feb-2026-1929.gpx"
+        "metrics": "sept26meb.csv",
+        "gps_gpx": "26-Sep-2025-1103_Cell 1.gpx"
       }
     },
     {
       "run_id": "viavi_wasatch",
       "source_tool": "viavi",
-      "base_path": "/Users/tars/UUtah/cs6964/wireless-data-lake/CS 6964 data dump/viavi_wasatch",
+      "base_path": "/users/anirudhk/wireless-data-lake/CS 6964 data dump/viavi_wasatch",
       "has_gps": true,
       "has_events": false,
       "operator": "unknown",
@@ -42,30 +41,9 @@
       }
     },
     {
-      "run_id": "nemo_feb4",
-      "source_tool": "nemo",
-      "base_path": "/Users/tars/UUtah/cs6964/wireless-data-lake/CS 6964 data dump/nemo_feb4",
-      "has_gps": true,
-      "has_events": true,
-      "operator": "Verizon",
-      "platform": "field",
-      "mobility": "field",
-      "network_tech": [
-        "NR",
-        "LTE"
-      ],
-      "description": null,
-      "scenario": null,
-      "date": "2025-11-04",
-      "files": {
-        "metrics": "verizon_dl_circulator_nemo.csv",
-        "gps_gpx": "04-Feb-2026-1645-dl-circulator.gpx"
-      }
-    },
-    {
       "run_id": "gnettrackpro_tmobile_dec2",
       "source_tool": "gnettrack_pro",
-      "base_path": "/Users/tars/UUtah/cs6964/wireless-data-lake/CS 6964 data dump/gnettrackpro_tmobile_dec2",
+      "base_path": "/users/anirudhk/wireless-data-lake/CS 6964 data dump/gnettrackpro_tmobile_dec2",
       "has_gps": true,
       "has_events": true,
       "operator": "T-Mobile",
@@ -84,29 +62,51 @@
       }
     },
     {
-      "run_id": "viavi_october",
-      "source_tool": "viavi",
-      "base_path": "/Users/tars/UUtah/cs6964/wireless-data-lake/CS 6964 data dump/viavi_october",
+      "run_id": "nemo_feb28",
+      "source_tool": "nemo",
+      "base_path": "/users/anirudhk/wireless-data-lake/CS 6964 data dump/nemo_feb28",
       "has_gps": true,
-      "has_events": false,
-      "operator": "unknown",
+      "has_events": true,
+      "operator": "Verizon",
       "platform": "field",
       "mobility": "field",
       "network_tech": [
+        "NR",
         "LTE"
       ],
       "description": null,
       "scenario": null,
       "date": "2025-11-04",
       "files": {
-        "metrics": "Save_oct22_cbrs_drivetestL.csv",
-        "gps_gpx": "22-Oct-2025-1337-cbrslte-drive.gpx"
+        "metrics": "verizon_dl_walk_nemo_data.csv",
+        "gps_gpx": "28-Feb-2026-1929.gpx"
+      }
+    },
+    {
+      "run_id": "nemo_feb4",
+      "source_tool": "nemo",
+      "base_path": "/users/anirudhk/wireless-data-lake/CS 6964 data dump/nemo_feb4",
+      "has_gps": true,
+      "has_events": true,
+      "operator": "Verizon",
+      "platform": "field",
+      "mobility": "field",
+      "network_tech": [
+        "NR",
+        "LTE"
+      ],
+      "description": null,
+      "scenario": null,
+      "date": "2025-11-04",
+      "files": {
+        "metrics": "verizon_dl_circulator_nemo.csv",
+        "gps_gpx": "04-Feb-2026-1645-dl-circulator.gpx"
       }
     },
     {
       "run_id": "gnettrackpro_tmobile_dec4",
       "source_tool": "gnettrack_pro",
-      "base_path": "/Users/tars/UUtah/cs6964/wireless-data-lake/CS 6964 data dump/gnettrackpro_tmobile_dec4",
+      "base_path": "/users/anirudhk/wireless-data-lake/CS 6964 data dump/gnettrackpro_tmobile_dec4",
       "has_gps": true,
       "has_events": true,
       "operator": "T-Mobile",
@@ -125,29 +125,9 @@
       }
     },
     {
-      "run_id": "nemo_nov4",
-      "source_tool": "nemo",
-      "base_path": "/Users/tars/UUtah/cs6964/wireless-data-lake/CS 6964 data dump/nemo_nov4",
-      "has_gps": true,
-      "has_events": true,
-      "operator": "Unknown",
-      "platform": "field",
-      "mobility": "field",
-      "network_tech": [
-        "LTE"
-      ],
-      "description": null,
-      "scenario": null,
-      "date": "2025-11-04",
-      "files": {
-        "metrics": "gps_nov4_verizon_around_web.csv",
-        "gps": "gps_nov4_verizon_around_web.csv"
-      }
-    },
-    {
       "run_id": "nemo_jan30",
       "source_tool": "nemo",
-      "base_path": "/Users/tars/UUtah/cs6964/wireless-data-lake/CS 6964 data dump/nemo_jan30",
+      "base_path": "/users/anirudhk/wireless-data-lake/CS 6964 data dump/nemo_jan30",
       "has_gps": true,
       "has_events": true,
       "operator": "Unknown",
@@ -166,12 +146,34 @@
       }
     },
     {
-      "run_id": "Quectel",
-      "source_tool": "quectel",
-      "base_path": "/Users/tars/UUtah/cs6964/wireless-data-lake/CS 6964 data dump/Quectel",
-      "has_gps": false,
-      "has_events": false,
-      "operator": "multi",
+      "run_id": "sigcap_feb27",
+      "source_tool": "sigcap",
+      "base_path": "/users/anirudhk/wireless-data-lake/CS 6964 data dump/sigcap_feb27",
+      "has_gps": true,
+      "has_events": true,
+      "operator": "Verizon",
+      "platform": "field",
+      "mobility": "field",
+      "network_tech": [
+        "nr",
+        "lte",
+        "nr-SignalStrAPI"
+      ],
+      "description": null,
+      "scenario": null,
+      "date": "2025-11-04",
+      "files": {
+        "metrics": "feb27_drive_test_cellular_output_sigcap_verizon.csv",
+        "gps": "feb27_drive_test_cellular_output_sigcap_verizon.csv"
+      }
+    },
+    {
+      "run_id": "nemo_nov4",
+      "source_tool": "nemo",
+      "base_path": "/users/anirudhk/wireless-data-lake/CS 6964 data dump/nemo_nov4",
+      "has_gps": true,
+      "has_events": true,
+      "operator": "Unknown",
       "platform": "field",
       "mobility": "field",
       "network_tech": [
@@ -181,83 +183,22 @@
       "scenario": null,
       "date": "2025-11-04",
       "files": {
-        "metrics": "spectrumSmallDatasetJan15Final.csv"
-      }
-    },
-    {
-      "run_id": "quectel_march25",
-      "source_tool": "quectel",
-      "base_path": "/Users/tars/UUtah/cs6964/wireless-data-lake/CS 6964 data dump/quectel_march25",
-      "has_gps": false,
-      "has_events": false,
-      "operator": "multi",
-      "platform": "field",
-      "mobility": "field",
-      "network_tech": [
-        "LTE",
-        "NR5G"
-      ],
-      "description": null,
-      "scenario": null,
-      "date": "2025-11-04",
-      "files": {
-        "metrics": "march25.csv"
-      }
-    },
-    {
-      "run_id": "viavi_meb",
-      "source_tool": "viavi",
-      "base_path": "/Users/tars/UUtah/cs6964/wireless-data-lake/CS 6964 data dump/viavi_meb",
-      "has_gps": true,
-      "has_events": false,
-      "operator": "unknown",
-      "platform": "field",
-      "mobility": "field",
-      "network_tech": [
-        "NR"
-      ],
-      "description": null,
-      "scenario": null,
-      "date": "2025-11-04",
-      "files": {
-        "metrics": "sept26meb.csv",
-        "gps_gpx": "26-Sep-2025-1103_Cell 1.gpx"
-      }
-    },
-    {
-      "run_id": "query",
-      "source_tool": "sigcap",
-      "base_path": "/Users/tars/UUtah/cs6964/wireless-data-lake/CS 6964 data dump/query",
-      "has_gps": true,
-      "has_events": true,
-      "operator": "Verizon",
-      "platform": "field",
-      "mobility": "field",
-      "network_tech": [
-        "lte",
-        "nr",
-        "nr-SignalStrAPI"
-      ],
-      "description": null,
-      "scenario": null,
-      "date": "2025-11-04",
-      "files": {
-        "metrics": "cellular.csv",
-        "gps": "cellular.csv"
+        "metrics": "nemo_nov4_verizon_around_web.csv",
+        "gps": "gps_nov4_verizon_around_web.csv"
       }
     },
     {
       "run_id": "sigcap_feb28",
       "source_tool": "sigcap",
-      "base_path": "/Users/tars/UUtah/cs6964/wireless-data-lake/CS 6964 data dump/sigcap_feb28",
+      "base_path": "/users/anirudhk/wireless-data-lake/CS 6964 data dump/sigcap_feb28",
       "has_gps": true,
       "has_events": true,
       "operator": "Verizon",
       "platform": "field",
       "mobility": "field",
       "network_tech": [
-        "lte",
         "nr",
+        "lte",
         "nr-SignalStrAPI"
       ],
       "description": null,
@@ -266,28 +207,6 @@
       "files": {
         "metrics": "feb28_drive_cycle_cellular_output_sigcap_verizon.csv",
         "gps": "feb28_drive_cycle_cellular_output_sigcap_verizon.csv"
-      }
-    },
-    {
-      "run_id": "sigcap_feb27",
-      "source_tool": "sigcap",
-      "base_path": "/Users/tars/UUtah/cs6964/wireless-data-lake/CS 6964 data dump/sigcap_feb27",
-      "has_gps": true,
-      "has_events": true,
-      "operator": "Verizon",
-      "platform": "field",
-      "mobility": "field",
-      "network_tech": [
-        "lte",
-        "nr",
-        "nr-SignalStrAPI"
-      ],
-      "description": null,
-      "scenario": null,
-      "date": "2025-11-04",
-      "files": {
-        "metrics": "feb27_drive_test_cellular_output_sigcap_verizon.csv",
-        "gps": "feb27_drive_test_cellular_output_sigcap_verizon.csv"
       }
     }
   ]

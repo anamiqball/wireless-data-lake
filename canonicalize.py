@@ -223,7 +223,7 @@ def _nemo_attach_gps(df: pd.DataFrame, run: dict) -> pd.DataFrame:
         df["Longitude"] = np.nan
         return df
 
-    df = df.sort_values("timestamp")
+    df = df.dropna(subset=["timestamp"]).sort_values("timestamp")
     df = pd.merge_asof(
         df, df_gps[["_gps_ts", "Latitude", "Longitude"]],
         left_on="timestamp", right_on="_gps_ts",
@@ -489,7 +489,7 @@ def canonicalize_viavi_cbrs(run: dict) -> pd.DataFrame:
         df_gps = pd.read_csv(DATA_ROOT / run["base_path"] / gps_meta["filename"], low_memory=False)
         df_gps["_gts"] = strip_tz(pd.to_datetime(df_gps["Time"], errors="coerce"))
         df_gps = df_gps.dropna(subset=["_gts", "latitude", "longitude"]).sort_values("_gts")
-        df = df.sort_values("timestamp")
+        df = df.dropna(subset=["timestamp"])
         df = pd.merge_asof(
             df, df_gps[["_gts", "latitude", "longitude"]],
             left_on="timestamp", right_on="_gts",
