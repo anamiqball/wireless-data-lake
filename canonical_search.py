@@ -246,10 +246,9 @@ def canonicalize_new_dataset(run: dict):
     elif tool == "quectel":
         metrics_df = canonicalize_quectel(run)
     elif "viavi" in tool:
-        if run["run_id"] == "viavi_cbrs_oct22":
-            metrics_df = canonicalize_viavi_cbrs(run)
-        else:
-            metrics_df = canonicalize_viavi_5gnr(run)
+        metrics_df = canonicalize_viavi_cbrs(run)
+    # else:
+    #     metrics_df = canonicalize_viavi_5gnr(run)
     else:
         print(f"  [skip] unknown tool: {tool}")
         return (None,None) # keep signature
@@ -302,7 +301,7 @@ def search(query_table: pd.DataFrame, query_column: pd.Series, k: int = 1):
             continue
         sim_scores[f'{f}:{most_similar_column[0]}'] = {
             "score": most_similar_column[1],
-            "column_values": list(pd.read_parquet(f)[most_similar_column[0]].value_counts().index)
+            "column_values": list(pd.read_parquet(f)[most_similar_column[0]].value_counts().index)[:5]
         }
 
     sorted_sim_scores = sorted(sim_scores.items(), key=lambda x: x[1]['score'], reverse=True)[:k]
