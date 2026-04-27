@@ -13,7 +13,7 @@ CANONICAL_DIR = PROJECT_ROOT / "canonical"
 # Only add absolutely required columns to detect tool type.
 
 tool_schemas = {
-    "nemo": ['Event name','Time','Measured System'],
+    "nemo": ['Event name','Time','Measured System', 'RSRP (LTE pcell)'], # to differentiate between metrics and GPS.
     "sigcap": ['sigcap_ver'],
     "gnettrack_pro": ['CGI', 'EVENT', 'EVENTDETAILS'],
     "quectel": ['squal/scs'],
