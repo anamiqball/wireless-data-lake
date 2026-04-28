@@ -28,7 +28,7 @@ Our hypothesis is that such a lake management system can improve dataset discove
 
 We use Docker to package the project into a cross-platform compatible application. Run the following steps to set up everything to be able to seed, register, canonicalize, and summarize our data lake:
 
-1. Run `docker-compose up --build -d` (or `docker compose up --build -d` depending on your installation.)
+1. Run `docker-compose up --build -d` (or `docker compose up --build -d` depending on your installation.) This step might take 5-10 minutes due to the large size of the created docker layers.
 2. Enter shell environment of the container: `docker container exec -ti wireless-data-lake-notebook-1 bash`
 3. Unzip the "data lake" directory: `unzip data_dump.zip`
 4. Unzip the fine-tuned model: `unzip model.zip`
