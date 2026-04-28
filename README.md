@@ -140,7 +140,7 @@ Position 5: nemo_feb4/score=0.7290154695510864
 
 1. Jaccard baseline (w/o canonicalization): `python jaccard_search.py --scenario S2`
 
-Result:
+Result (desired dataset not present):
 
 ```
 [[('verizon_dl_circulator_nemo', 'Channel frequency'), ('verizon_dl_circulator_nemo_data', 'Channel frequency'), ('verizon_dl_walk_nemo_data', 'Channel frequency')]]
@@ -148,7 +148,7 @@ Result:
 
 2. Jaccard with canonicalization: `python canonical_search.py --dataset "CS 6964 data dump/query2" --column arfcn -k 5`
 
-Result:
+Result (desired dataset at rank 1):
 
 ```
 [('canonical/Quectel/metrics_long.parquet:arfcn',
@@ -171,6 +171,8 @@ Result:
 
 3. Summary search with vanilla MPNet: `python summary_search.py --dataset "CS 6964 data dump/query2" -k 5`
 
+Result (desired dataset not shown):
+
 ```
 Position 1: nemo_feb4/score=0.9836605787277222
 Position 2: nemo_jan30/score=0.9786592125892639
@@ -180,6 +182,8 @@ Position 5: gnettrackpro_tmobile_dec4/score=0.8566229343414307
 ```
 
 4. Summary search with fine-tuned MPNet: `python summary_search.py --dataset "CS 6964 data dump/query2" -k 5 -f`
+
+Result (desired dataset not shown):
 
 ```
 Position 1: nemo_jan30/score=0.9366745948791504
@@ -193,7 +197,7 @@ Position 5: sigcap_feb27/score=0.7222272753715515
 
 1. Jaccard baseline (w/o canonicalization): `python jaccard_search.py --scenario S3`
 
-Result:
+Result (desired dataset at rank 2):
 
 ```
 [[('march25', 'PCI'), ('verizon_dl_circulator_nemo_data', 'Physical cell identity (LTE scell)')]]
@@ -201,7 +205,7 @@ Result:
 
 2. Jaccard with canonicalization: `python canonical_search.py --dataset "CS 6964 data dump/query4" --column pci -k 5`
 
-Result:
+Result (desired dataset at rank 1):
 
 ```
 [('canonical/sigcap_feb28/metrics_long.parquet:pci',
@@ -221,6 +225,8 @@ Result:
 
 3. Summary search with vanilla MPNet: `python summary_search.py --dataset "CS 6964 data dump/query4" -k 5`
 
+Result (desired dataset at rank 5):
+
 ```
 Position 1: viavi_meb/score=0.9463642835617065
 Position 2: viavi_wasatch/score=0.9440765380859375
@@ -230,6 +236,8 @@ Position 5: nemo_feb4/score=0.7777374386787415
 ```
 
 4. Summary search with fine-tuned MPNet: `python summary_search.py --dataset "CS 6964 data dump/query4" -k 5 -f`
+
+Result (desired dataset at rank 4):
 
 ```
 Position 1: quectel_march25/score=0.6782687306404114
@@ -243,7 +251,7 @@ Position 5: nemo_nov4/score=0.4510878622531891
 
 1. Jaccard baseline (w/o canonicalization): `python jaccard_search.py --scenario S4`
 
-Result:
+Result (desired dataset not found):
 
 ```
 [[]]
@@ -251,7 +259,7 @@ Result:
 
 2. Jaccard with canonicalization: `python canonical_search.py --dataset "CS 6964 data dump/query3" --column band -k 5`
 
-Result:
+Result (desired dataset at rank 1):
 
 ```
 [('canonical/gnettrackpro_tmobile_dec2/metrics_long.parquet:band',
@@ -279,6 +287,8 @@ Result:
 
 3. Summary search with vanilla MPNet: `python summary_search.py --dataset "CS 6964 data dump/query3" -k 5`
 
+Result (desired dataset at rank 1):
+
 ```
 Position 1: gnettrackpro_tmobile_dec4/score=0.9916722178459167
 Position 2: gnettrackpro_tmobile_dec2/score=0.9915215373039246
@@ -288,6 +298,8 @@ Position 5: quectel_march25/score=0.8562405109405518
 ```
 
 4. Summary search with fine-tuned MPNet: `python summary_search.py --dataset "CS 6964 data dump/query3" -k 5 -f`
+
+Result (desired dataset at rank 1):
 
 ```
 Position 1: gnettrackpro_tmobile_dec2/score=0.995085597038269
