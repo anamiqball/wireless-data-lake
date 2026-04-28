@@ -65,7 +65,7 @@ After this, go back to the root: `cd /wireless-data-lake/`.
 python canonicalize.py
 ```
 
-to generate the canonicalized parquet files per run. We have two canonical files per run:
+to generate the canonicalized parquet files per run in the `canonical/` directory. We have two canonical files per run:
 1. Long form metrics (registered metrics of RSRP, SINR, etc. in the run,)'
 2. Short form events (e.g., when handovers happened, for example.)
 
@@ -76,6 +76,8 @@ The idea is that such tracking of events can enhance search/discovery, as one ca
 ```python
 python summarize.py
 ```
+
+This also creates a `summary.json` in each run's `canonical/` sub-folder, holding the summary per-run.
 
 ## Replicating our results
 
