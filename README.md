@@ -5,8 +5,10 @@ This repository holds the source of our data lake management system for wireless
 ## What? Why?
 
 Our intention is to ease the management (e.g., search, or discovery) of wireless datasets for researchers using the platform. This involves:
-1. Registration: Loading and scanning the raw files, and generating a `registry.json` in `registry/`.
-2. Canonicalization: standardizing the registered metrics and events occuring in a *run*, where a researcher collected data using a supported wireless measurement device.
+1. Seed generation: Creating initial *seeds* for datasets in a data lake. These seeds include path pointers to where the file resides on disk, whether it has GPS, network events, etc. We term each set of related datasets (wireless data + GPS + etc.) as a "run", where a researcher collected all such datasets together.
+2. Registration: Loading and scanning the raw files, and generating a `registry.json` in `registry/`. Each run's registration entry contains information about what columns are in the datasets and any other file metadata.
+3. Canonicalization: standardizing the registered metrics and events occuring in each run. This ensures that the datasets in the data lake have a homogeneous schema, where every tool's specific columns are mapped to uniform columns.
+4. Summarization: using the canonicalized form of a registered+canonicalized dataset, a *summary* creates a concise, one-row description of the entire dataset. It tracks summarized data points, such as the list of network technologies measured across the dataset (e.g., 4G, 5G), GPS limits (latitude and longitude ranges), RSRP (signal strength) ranges, etc.
 
 Our goal is to attempt to streamline such metrics and events across different collection device types we use, so data discovery can be possible.
 
@@ -20,32 +22,290 @@ This is extremely challenging. Simply dumping all this data into a data lake and
 
 Our hypothesis is that such a lake management system can improve dataset discovery-- when a user has a new dataset, our system can find them related datasets to (a) provide more context, (b) provide more datasets the user can use for ML training, (c) provide more datasets for data diversity.
 
-## How does it work?
+## Installation requirements
 
-First, run:
+> NOTE: Please use our wireless data lake manager in a computer with ample disk space available, else Docker might complain about running out of disk.
+
+We use Docker to package the project into a cross-platform compatible application. Run the following steps to set up everything to be able to seed, register, canonicalize, and summarize our data lake:
+
+1. Run `docker-compose up --build -d` (or `docker compose up --build -d` depending on your installation.) This step might take 5-10 minutes due to the large size of the created docker layers.
+2. Enter shell environment of the container: `docker container exec -ti wireless-data-lake-notebook-1 bash`
+3. Unzip the "data lake" directory: `unzip data_dump.zip`
+4. Unzip the fine-tuned model: `unzip model.zip`
+
+## Set up registry, canonicalize, and summarize
+
+Inside the Docker container we created in installation, we need to:
+
+1. Go into `registry`: 
+
+```sh
+cd /wireless-data-lake/registry
+```
+
+2. In `registry`, create seeds:
 
 ```python
-python3 ./registry/scanner.py
+python create_seed.py
+```
+
+3. In `registry`, build the registry objects: 
+
+```python
+python scanner.py
 ```
 
 This creates a `registry.json` file, which holds the network tech recognized in the file (e.g., LTE, NR), and details about whether the run collected GPS (spatio-temporal resolution), whether it had events (e.g., handovers), what columns it has, row count, etc.
 
-After this, run
+After this, go back to the root: `cd /wireless-data-lake/`.
+
+4. In the root directory, canonicalize the datasets:
 
 ```python
-python3 canonicalize.py
+python canonicalize.py
 ```
 
-to generate the canonicalized parquet files per run. We have two canonical files per run:
+to generate the canonicalized parquet files per run in the `canonical/` directory. We have two canonical files per run:
 1. Long form metrics (registered metrics of RSRP, SINR, etc. in the run,)'
 2. Short form events (e.g., when handovers happened, for example.)
 
 The idea is that such tracking of events can enhance search/discovery, as one can find datasets with similar events, should their dataset have it.
 
-## TO-DOs
+5. Finally, create the summaries, stored inside a DuckDB instance:
 
-1. Nemo: Instead of simply tracking RRC events as MIB, SIB-1, etc., it would make more sense to track events with a more broad lens-- for example, handovers. This will keep it similar to other canonical event forms.
-2. Consider adding more events- like changes in location (e.g., changing from Merrill to Union, to capture mobility,) change in bandwidth, etc.
-2. For Juneau style search, we can do schema matching similarly (using LSH sketching)-- maybe over the vector embedded values of column names/textual representation of the column (see DeepJoin paper.) In addition, we can do something similar with the experiment configuration details-- this will come from the canonicalized events table for the run.
-3. For the learned dataset recommendation feature, create examples using aggregated metadata over the events and long form metrics we canonicalized. For example, what bands were measured in this run (e.g., if it only measured band 48, or measured many bands), what frequency channels were found (e.g., inside band 48, did it measure many channels?), what geographical zones were used (e.g., Merill Engineering parking lot), what handovers were measured (was it intra-frequency, inter-tech?). This is useful because we can see schema similarity, joinability by simply seeing column names, but it is really difficult to assess experiment similarity from the data without getting such aggregate metadata. For example, if a query table was measured in the Union, then a positive example is another table that was measured in the Union, even if the latitude and longitude overlap is not exact. On the other hand, if a query table was measured in the same time as another table, but they measured different bands, they are not related at all- this is a negative training example.
+```python
+python summarize.py
+```
+
+This also creates a `summary.json` in each run's `canonical/` sub-folder, holding the summary per-run.
+
+## Replicating our results
+
+In our report, we present a base evaluation result of the mean-reciprocal-rank (MRR) for 4 different query scenarios. Here's how you can replicate them:
+
+### Scenario 1
+
+1. Jaccard baseline (w/o canonicalization): `python jaccard_search.py --scenario S1`
+
+Result will look like:
+
+```
+[[('verizon_dl_circulator_gps_data', 'GPS satellites'), ('march25', 'Unnamed: 0.1'), ('march25', 'Band'), ('feb28_drive_cycle_cellular_output_sigcap_verizon', 'band*'), ('sept26wasatch', 'PCI'), ('march25', 'Unnamed: 0'), ('feb27_drive_test_cellular_output_sigcap_verizon', 'band*')]]
+```
+Which shows rank 1 (`('verizon_dl_circulator_gps_data', 'GPS satellites')`) to 5 (`('feb27_drive_test_cellular_output_sigcap_verizon', 'band*')`).
+
+2. Jaccard with canonicalization: `python canonical_search.py --dataset "CS 6964 data dump/query" --column band -k 5`
+
+Result (desired dataset at rank 3):
+
+```
+[('canonical/sigcap_feb27/metrics_long.parquet:band',
+  {'column_values': ['66', '2', '48', '13', 'n77'], 'score': 0.7}),
+ ('canonical/sigcap_feb28/metrics_long.parquet:band',
+  {'column_values': ['66', '13', '2', 'n77', '48'],
+   'score': 0.6666666666666666}),
+ ('canonical/nemo_jan30/metrics_long.parquet:band',
+  {'column_values': ['66', '13', '4', '48', '2'], 'score': 0.5555555555555556}),
+ ('canonical/nemo_feb4/metrics_long.parquet:band',
+  {'column_values': ['66', '2', '48', '13'], 'score': 0.4444444444444444}),
+ ('canonical/quectel_march25/metrics_long.parquet:band',
+  {'column_values': ['2', '64', '4', '14', '17'], 'score': 0.2631578947368421})]
+```
+
+3. Summary search with vanilla MPNet: `python summary_search.py --dataset "CS 6964 data dump/query" -k 5`
+
+Result (desired dataset does not show in top 5):
+
+```
+Position 1: sigcap_feb27/score=0.9982489347457886
+Position 2: sigcap_feb28/score=0.996187686920166
+Position 3: gnettrackpro_tmobile_dec4/score=0.919206440448761
+Position 4: gnettrackpro_tmobile_dec2/score=0.9191182255744934
+Position 5: quectel_march25/score=0.8436838984489441
+```
+
+4. Summary search with fine-tuned MPNet: `python summary_search.py --dataset "CS 6964 data dump/query" -k 5 -f`
+
+Result (desired dataset is rank 4):
+
+```
+Position 1: sigcap_feb27/score=0.9920250177383423
+Position 2: sigcap_feb28/score=0.961386501789093
+Position 3: quectel_march25/score=0.7793182134628296
+Position 4: nemo_jan30/score=0.7480716109275818
+Position 5: nemo_feb4/score=0.7290154695510864
+```
+
+### Scenario 2
+
+1. Jaccard baseline (w/o canonicalization): `python jaccard_search.py --scenario S2`
+
+Result (desired dataset not present):
+
+```
+[[('verizon_dl_circulator_nemo', 'Channel frequency'), ('verizon_dl_circulator_nemo_data', 'Channel frequency'), ('verizon_dl_walk_nemo_data', 'Channel frequency')]]
+```
+
+2. Jaccard with canonicalization: `python canonical_search.py --dataset "CS 6964 data dump/query2" --column arfcn -k 5`
+
+Result (desired dataset at rank 1):
+
+```
+[('canonical/Quectel/metrics_long.parquet:arfcn',
+  {'column_values': [1100, 5330, 66661, 5780, 800],
+   'score': 0.4528301886792453}),
+ ('canonical/quectel_march25/metrics_long.parquet:arfcn',
+  {'column_values': [5330, 5780, 66986, 800, 66661],
+   'score': 0.3880597014925373}),
+ ('canonical/nemo_jan30/metrics_long.parquet:arfcn',
+  {'column_values': [66536, 5230, 2050, 55744, 975],
+   'score': 0.21428571428571427}),
+ ('canonical/sigcap_feb27/metrics_long.parquet:arfcn',
+  {'column_values': [66536.0, 975.0, 5230.0, 56140.0, 55942.0],
+   'score': 0.21212121212121213}),
+ ('canonical/sigcap_feb28/metrics_long.parquet:arfcn',
+  {'column_values': [66536.0, 5230.0, 975.0, 648672.0, 56140.0],
+   'score': 0.1935483870967742})]
+```
+
+
+3. Summary search with vanilla MPNet: `python summary_search.py --dataset "CS 6964 data dump/query2" -k 5`
+
+Result (desired dataset not shown):
+
+```
+Position 1: nemo_feb4/score=0.9836605787277222
+Position 2: nemo_jan30/score=0.9786592125892639
+Position 3: nemo_feb28/score=0.9660285115242004
+Position 4: sigcap_feb28/score=0.8792315125465393
+Position 5: gnettrackpro_tmobile_dec4/score=0.8566229343414307
+```
+
+4. Summary search with fine-tuned MPNet: `python summary_search.py --dataset "CS 6964 data dump/query2" -k 5 -f`
+
+Result (desired dataset not shown):
+
+```
+Position 1: nemo_jan30/score=0.9366745948791504
+Position 2: nemo_feb4/score=0.9340870380401611
+Position 3: sigcap_feb28/score=0.8040446639060974
+Position 4: nemo_feb28/score=0.7703840136528015
+Position 5: sigcap_feb27/score=0.7222272753715515
+```
+
+### Scenario 3
+
+1. Jaccard baseline (w/o canonicalization): `python jaccard_search.py --scenario S3`
+
+Result (desired dataset at rank 2):
+
+```
+[[('march25', 'PCI'), ('verizon_dl_circulator_nemo_data', 'Physical cell identity (LTE scell)')]]
+```
+
+2. Jaccard with canonicalization: `python canonical_search.py --dataset "CS 6964 data dump/query4" --column pci -k 5`
+
+Result (desired dataset at rank 1):
+
+```
+[('canonical/sigcap_feb28/metrics_long.parquet:pci',
+  {'column_values': [135.0, 95.0, 136.0, 137.0, 94.0],
+   'score': 0.1927710843373494}),
+ ('canonical/nemo_feb4/metrics_long.parquet:pci',
+  {'column_values': [93, 94, 95, 134, 99], 'score': 0.18867924528301888}),
+ ('canonical/sigcap_feb27/metrics_long.parquet:pci',
+  {'column_values': [93.0, 135.0, 95.0, 375.0, 94.0],
+   'score': 0.1643835616438356}),
+ ('canonical/nemo_feb28/metrics_long.parquet:pci',
+  {'column_values': [375, 135, 95, 136, 127], 'score': 0.15789473684210525}),
+ ('canonical/nemo_jan30/metrics_long.parquet:pci',
+  {'column_values': [93, 95, 12, 135, 375], 'score': 0.14545454545454545})]
+```
+
+
+3. Summary search with vanilla MPNet: `python summary_search.py --dataset "CS 6964 data dump/query4" -k 5`
+
+Result (desired dataset at rank 5):
+
+```
+Position 1: viavi_meb/score=0.9463642835617065
+Position 2: viavi_wasatch/score=0.9440765380859375
+Position 3: nemo_nov4/score=0.8969246745109558
+Position 4: Quectel/score=0.8038077354431152
+Position 5: nemo_feb4/score=0.7777374386787415
+```
+
+4. Summary search with fine-tuned MPNet: `python summary_search.py --dataset "CS 6964 data dump/query4" -k 5 -f`
+
+Result (desired dataset at rank 4):
+
+```
+Position 1: quectel_march25/score=0.6782687306404114
+Position 2: Quectel/score=0.6770336627960205
+Position 3: sigcap_feb27/score=0.6413271427154541
+Position 4: sigcap_feb28/score=0.6132321357727051
+Position 5: nemo_nov4/score=0.4510878622531891
+```
+
+### Scenario 4
+
+1. Jaccard baseline (w/o canonicalization): `python jaccard_search.py --scenario S4`
+
+Result (desired dataset not found):
+
+```
+[[]]
+```
+
+2. Jaccard with canonicalization: `python canonical_search.py --dataset "CS 6964 data dump/query3" --column band -k 5`
+
+Result (desired dataset at rank 1):
+
+```
+[('canonical/gnettrackpro_tmobile_dec2/metrics_long.parquet:band',
+  {'column_values': ['N38', 'N41', 'L66', 'L2'], 'score': 0.3333333333333333}),
+ ('canonical/gnettrackpro_tmobile_dec4/metrics_long.parquet:band',
+  {'column_values': ['N41', 'N38', 'L66'], 'score': 0.25}),
+ ('canonical/Quectel/metrics_long.parquet:sinr',
+  {'column_values': [], 'score': 0.0}),
+ ('canonical/nemo_feb28/metrics_long.parquet:sinr',
+  {'column_values': [30.0, 9.6, 9.2, 14.4, 8.6], 'score': 0.0}),
+ ('canonical/gnettrackpro_tmobile_dec4/events.parquet:description',
+  {'column_values': ['IRAT_CELL_RESELECTION_5G4G | '
+                     '310-260-11545-84161-4-501390-1:310-260-11545-84346-1-66786-222',
+                     'IRAT_CELL_RESELECTION_4G5G | '
+                     '310-260-11545-84346-1-66786-222:310-260-11545-84346-1-501390-170',
+                     'HANDOVER_DATA_5G5G | '
+                     '310-260-11545-84346-1-501390-170:310-260-11545-84161-4-501390-112',
+                     'HANDOVER_DATA_5G5G | '
+                     '310-260-11545-84161-4-501390-112:310-260-11545-84185-2-501390-300',
+                     'HANDOVER_DATA_5G5G | '
+                     '310-260-11545-84185-2-501390-300:310-260-11545-84346-3-521310-170'],
+   'score': 0.0})]
+```
+
+
+3. Summary search with vanilla MPNet: `python summary_search.py --dataset "CS 6964 data dump/query3" -k 5`
+
+Result (desired dataset at rank 1):
+
+```
+Position 1: gnettrackpro_tmobile_dec4/score=0.9916722178459167
+Position 2: gnettrackpro_tmobile_dec2/score=0.9915215373039246
+Position 3: sigcap_feb28/score=0.9351899027824402
+Position 4: sigcap_feb27/score=0.9286693334579468
+Position 5: quectel_march25/score=0.8562405109405518
+```
+
+4. Summary search with fine-tuned MPNet: `python summary_search.py --dataset "CS 6964 data dump/query3" -k 5 -f`
+
+Result (desired dataset at rank 1):
+
+```
+Position 1: gnettrackpro_tmobile_dec2/score=0.995085597038269
+Position 2: gnettrackpro_tmobile_dec4/score=0.992522656917572
+Position 3: nemo_nov4/score=0.39986008405685425
+Position 4: nemo_feb28/score=0.1677234023809433
+Position 5: Quectel/score=0.15180183947086334
+```
 

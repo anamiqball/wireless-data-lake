@@ -13,7 +13,7 @@ CANONICAL_DIR = PROJECT_ROOT / "canonical"
 # Only add absolutely required columns to detect tool type.
 
 tool_schemas = {
-    "nemo": ['Event name','Time','Measured System'],
+    "nemo": ['Event name','Time','Measured System', 'RSRP (LTE pcell)'], # to differentiate between metrics and GPS.
     "sigcap": ['sigcap_ver'],
     "gnettrack_pro": ['CGI', 'EVENT', 'EVENTDETAILS'],
     "quectel": ['squal/scs'],
@@ -58,8 +58,9 @@ def main():
             gps_file = None
             metrics_file = None
             for file in subdir.glob("*"):
-                # print(f"\n[{str(file)}]")
-                # base_path = "/".join(str(file).split("/")[:-1])
+                if "query" in str(file):
+                    # This is a query data directory. Do not create seeds for it.
+                    continue
                 file_directory = str(file).split("/")[-2]
                 file_name = str(file).split("/")[-1]
                 if ".gpx" in str(file):
@@ -162,6 +163,7 @@ def main():
                 # remove duplicates
                 network_tech = list(set(network_tech))
                 # detect date
+                date = "2025-11-04"
                 
             if not metrics_file:
                 continue

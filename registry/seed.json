@@ -10,8 +10,8 @@
       "platform": "field",
       "mobility": "field",
       "network_tech": [
-        "NR",
-        "LTE"
+        "LTE",
+        "NR"
       ],
       "description": null,
       "scenario": null,
@@ -51,8 +51,8 @@
       "platform": "field",
       "mobility": "field",
       "network_tech": [
-        "NR",
-        "LTE"
+        "LTE",
+        "NR"
       ],
       "description": null,
       "scenario": null,
@@ -72,8 +72,8 @@
       "platform": "field",
       "mobility": "field",
       "network_tech": [
-        "NR",
-        "LTE"
+        "LTE",
+        "NR"
       ],
       "description": null,
       "scenario": null,
@@ -81,26 +81,6 @@
       "files": {
         "metrics": "310260_2025.12.02_14.15.19.txt",
         "gps": "310260_2025.12.02_14.15.19.txt"
-      }
-    },
-    {
-      "run_id": "viavi_october",
-      "source_tool": "viavi",
-      "base_path": "/Users/tars/UUtah/cs6964/wireless-data-lake/CS 6964 data dump/viavi_october",
-      "has_gps": true,
-      "has_events": false,
-      "operator": "unknown",
-      "platform": "field",
-      "mobility": "field",
-      "network_tech": [
-        "LTE"
-      ],
-      "description": null,
-      "scenario": null,
-      "date": "2025-11-04",
-      "files": {
-        "metrics": "Save_oct22_cbrs_drivetestL.csv",
-        "gps_gpx": "22-Oct-2025-1337-cbrslte-drive.gpx"
       }
     },
     {
@@ -113,8 +93,8 @@
       "platform": "field",
       "mobility": "field",
       "network_tech": [
-        "NR",
-        "LTE"
+        "LTE",
+        "NR"
       ],
       "description": null,
       "scenario": null,
@@ -154,8 +134,8 @@
       "platform": "field",
       "mobility": "field",
       "network_tech": [
-        "NR",
-        "LTE"
+        "LTE",
+        "NR"
       ],
       "description": null,
       "scenario": null,
@@ -225,28 +205,6 @@
       }
     },
     {
-      "run_id": "query",
-      "source_tool": "sigcap",
-      "base_path": "/Users/tars/UUtah/cs6964/wireless-data-lake/CS 6964 data dump/query",
-      "has_gps": true,
-      "has_events": true,
-      "operator": "Verizon",
-      "platform": "field",
-      "mobility": "field",
-      "network_tech": [
-        "lte",
-        "nr",
-        "nr-SignalStrAPI"
-      ],
-      "description": null,
-      "scenario": null,
-      "date": "2025-11-04",
-      "files": {
-        "metrics": "cellular.csv",
-        "gps": "cellular.csv"
-      }
-    },
-    {
       "run_id": "sigcap_feb28",
       "source_tool": "sigcap",
       "base_path": "/Users/tars/UUtah/cs6964/wireless-data-lake/CS 6964 data dump/sigcap_feb28",
@@ -256,9 +214,9 @@
       "platform": "field",
       "mobility": "field",
       "network_tech": [
-        "lte",
+        "nr-SignalStrAPI",
         "nr",
-        "nr-SignalStrAPI"
+        "lte"
       ],
       "description": null,
       "scenario": null,
@@ -278,9 +236,9 @@
       "platform": "field",
       "mobility": "field",
       "network_tech": [
-        "lte",
+        "nr-SignalStrAPI",
         "nr",
-        "nr-SignalStrAPI"
+        "lte"
       ],
       "description": null,
       "scenario": null,

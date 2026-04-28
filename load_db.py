@@ -1,17 +1,4 @@
 #!/usr/bin/env python3
-"""
-load_db.py
-
-Loads all canonical parquet files into a DuckDB database at lake.db.
-
-Tables created:
-  - metrics_long : all runs combined, one row per (timestamp, cell) observation
-  - events       : all runs combined, one row per discrete event
-  - runs         : registry metadata, one row per run
-
-Usage:
-    python3 load_db.py
-"""
 
 import json
 from pathlib import Path
@@ -40,6 +27,21 @@ def load_parquets(table_name: str, con: duckdb.DuckDBPyConnection):
     con.execute(f"DROP TABLE IF EXISTS {table_name}")
     con.execute(f"CREATE TABLE {table_name} AS SELECT * FROM df")
     print(f"  {table_name}: {len(df):>12,} rows across {len(frames)} runs")
+
+
+def load_summaries(con: duckdb.DuckDBPyConnection):
+    rows = []
+    for run_dir in sorted(CANONICAL_DIR.iterdir()):
+        f = run_dir / "summary.json"
+        if f.exists():
+            rows.append(json.loads(f.read_text()))
+    if not rows:
+        print("  run_summaries: no summary.json files found, skipping")
+        return
+    df = pd.DataFrame(rows)
+    con.execute("DROP TABLE IF EXISTS run_summaries")
+    con.execute("CREATE TABLE run_summaries AS SELECT * FROM df")
+    print(f"  run_summaries: {len(df):>12,} rows across {len(rows)} runs")
 
 
 def load_runs(con: duckdb.DuckDBPyConnection):
@@ -75,10 +77,10 @@ def main():
     load_runs(con)
     load_parquets("metrics_long", con)
     load_parquets("events", con)
+    load_summaries(con)
 
-    # Quick summary
     print("\nTable sizes in DB:")
-    for table in ["runs", "metrics_long", "events"]:
+    for table in ["runs", "metrics_long", "events", "run_summaries"]:
         try:
             n = con.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
             print(f"  {table:15s} {n:>12,} rows")

@@ -10,6 +10,7 @@ from registry.create_seed import tool_schemas, networktech_synonyms
 from registry.scanner import scan_file
 
 from pathlib import Path
+from pprint import pprint
 import argparse
 
 # ---------------------------------------------------------------------------
@@ -245,10 +246,9 @@ def canonicalize_new_dataset(run: dict):
     elif tool == "quectel":
         metrics_df = canonicalize_quectel(run)
     elif "viavi" in tool:
-        if run["run_id"] == "viavi_cbrs_oct22":
-            metrics_df = canonicalize_viavi_cbrs(run)
-        else:
-            metrics_df = canonicalize_viavi_5gnr(run)
+        metrics_df = canonicalize_viavi_cbrs(run)
+    # else:
+    #     metrics_df = canonicalize_viavi_5gnr(run)
     else:
         print(f"  [skip] unknown tool: {tool}")
         return (None,None) # keep signature
@@ -276,14 +276,13 @@ def search(query_table: pd.DataFrame, query_column: pd.Series, k: int = 1):
     top1_score = 0
     results = {}
     for file in Path("canonical/").rglob("*.parquet"):
-        results[file] = {} # results for sim score with query column.
+        results[str(file)] = {} # results for sim score with query column.
         if "venv" in str(file) or "query" in str(file):
             continue
-        print(file)   # do your processing
         table_df = pd.read_parquet(file)
         for col in table_df.columns:
             sim_score = jaccard(set(table_df[col].dropna()), set(query_table[query_column].dropna()))
-            results[file][col] = sim_score
+            results[str(file)][col] = sim_score
             if sim_score > top1_score:
                 top1_score = sim_score
                 top1_col = col
@@ -300,10 +299,12 @@ def search(query_table: pd.DataFrame, query_column: pd.Series, k: int = 1):
             most_similar_column = sorted(results[file].items(), key=lambda x: float(x[1]))[-1]
         except Exception:
             continue
-        print(f"Best column in {f}: {most_similar_column[0]} with score {most_similar_column[1]}")
-        sim_scores[f'{f}:{most_similar_column[0]}'] = most_similar_column[1]
+        sim_scores[f'{f}:{most_similar_column[0]}'] = {
+            "score": most_similar_column[1],
+            "column_values": list(pd.read_parquet(f)[most_similar_column[0]].value_counts().index)[:5]
+        }
 
-    sorted_sim_scores = sorted(sim_scores.items(), key=lambda x: x[1], reverse=True)[:k]
+    sorted_sim_scores = sorted(sim_scores.items(), key=lambda x: x[1]['score'], reverse=True)[:k]
     return sorted_sim_scores # each element is (column, score)
 
 if __name__ == "__main__":
@@ -318,7 +319,9 @@ if __name__ == "__main__":
     run_dict = create_new_seed_and_register(dataset_path=args.dataset, column=args.column)
     longform_metrics, events = canonicalize_new_dataset(run_dict) 
 
+    print(f"Search column's values: {list(longform_metrics[args.column].value_counts().index)}")
+
     if isinstance(longform_metrics, pd.DataFrame):
         print("--> Searching")
-        print(search(longform_metrics, args.column, args.k))
+        pprint(search(longform_metrics, args.column, args.k))
     
